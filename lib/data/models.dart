@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/player_palette.dart';
 import '../domain/draws.dart';
 import '../domain/favorite.dart';
+import '../domain/media_names.dart';
 import '../domain/result_rules.dart';
 import '../domain/standings.dart';
 
@@ -17,6 +18,12 @@ List<String> _strings(Object? value) => [
   if (value is List)
     for (final v in value) v.toString(),
 ];
+
+Map<String, String> _stringMap(Object? value) => {
+  if (value is Map)
+    for (final e in value.entries)
+      if (e.value is String) e.key.toString(): e.value as String,
+};
 
 DateTime? _date(Object? value) =>
     value is String ? DateTime.tryParse(value) : null;
@@ -73,6 +80,7 @@ class Game {
     this.drawPool = const [],
     this.active = true,
     this.category,
+    this.savedMedia = const {},
   });
 
   factory Game.fromJson(Json json) => Game(
@@ -93,6 +101,7 @@ class Game {
     category: json['category'] is Json
         ? GameCategory.fromJson(json['category'] as Json)
         : null,
+    savedMedia: _stringMap(json['media']),
   );
 
   final int id;
@@ -110,6 +119,11 @@ class Game {
   final List<String> drawPool;
   final bool active;
   final GameCategory? category;
+
+  /// Nazwy plików zapisane w bazie (kolumna `media`).
+  final Map<String, String> savedMedia;
+
+  GameMedia get media => GameMedia.forGame(id, savedMedia);
 
   /// Krótka nazwa na kafelek: „OLIMPIADA: …” → „OLIMPIADA”.
   String get shortName {

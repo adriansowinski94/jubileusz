@@ -72,10 +72,35 @@ jobs:
           flutter build ${{ matrix.target }} --release \
             --build-name="${GITHUB_REF_NAME#v}" --build-number="${{ github.run_number }}" \
             --dart-define-from-file=config.json
-      - name: Pakowanie (Windows)
+      # Biblioteki C++ obok apki – działa też na komputerze bez Visual Studio.
+      - name: Biblioteki Visual C++
         if: matrix.target == 'windows'
         shell: pwsh
-        run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath "$env:APP_NAME-windows-$env:GITHUB_REF_NAME.zip"
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -property installationPath
+          $crt = Get-ChildItem "$vs\VC\Redist\MSVC\*\x64\Microsoft.VC*.CRT" -Directory | Sort-Object FullName | Select-Object -Last 1
+          if (-not $crt) { throw "Nie znaleziono bibliotek Visual C++" }
+          foreach ($dll in 'msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll') {
+            Copy-Item (Join-Path $crt.FullName $dll) build/windows/x64/runner/Release/
+          }
+      - name: Instalator (Windows)
+        if: matrix.target == 'windows'
+        shell: pwsh
+        run: |
+          function Find-Iscc {
+            Get-ChildItem ${env:ProgramFiles(x86)}, $env:ProgramFiles -Directory -Filter 'Inno Setup*' |
+              ForEach-Object { Join-Path $_.FullName 'ISCC.exe' } |
+              Where-Object { Test-Path $_ } | Select-Object -First 1
+          }
+          $iscc = Find-Iscc
+          if (-not $iscc) {
+            choco install innosetup -y --no-progress
+            $iscc = Find-Iscc
+          }
+          if (-not $iscc) { throw "Nie znaleziono Inno Setup" }
+          & $iscc "/DAppVersion=$($env:GITHUB_REF_NAME.TrimStart('v'))" windows\installer\jubileusz.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Copy-Item build/installer/*.exe .
       - name: Pakowanie (APK)
         if: matrix.target == 'apk'
         run: cp build/app/outputs/flutter-apk/app-release.apk "$APP_NAME-$GITHUB_REF_NAME.apk"
@@ -84,7 +109,7 @@ jobs:
           name: ${{ matrix.target }}
           retention-days: 1
           path: |
-            *.zip
+            JubileuszApp-Setup-*.exe
             *.apk
 
   release:

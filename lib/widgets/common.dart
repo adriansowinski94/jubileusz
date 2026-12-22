@@ -4,10 +4,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/theme.dart';
 import '../data/errors.dart';
+import '../state/media_provider.dart';
+import '../state/settings_provider.dart';
 import 'rules_dialog.dart';
+import 'show/soundboard.dart';
 
 /// Wspólny szkielet ekranu: tytuł, dom, zasady, treść o rozsądnej szerokości.
-class AppPage extends StatelessWidget {
+class AppPage extends ConsumerWidget {
   const AppPage({
     super.key,
     required this.title,
@@ -15,6 +18,7 @@ class AppPage extends StatelessWidget {
     this.backTo = '/',
     this.actions = const [],
     this.maxWidth = 1100,
+    this.background,
   });
 
   final String title;
@@ -23,9 +27,16 @@ class AppPage extends StatelessWidget {
   final List<Widget> actions;
   final double maxWidth;
 
+  /// Zdjęcie na całe tło, przyciemnione dla czytelności.
+  final ImageProvider? background;
+
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
+  Widget build(BuildContext context, WidgetRef ref) {
+    final hasMedia = ref.watch(mediaLibraryProvider).value != null;
+    final tv = ref.watch(tvModeProvider);
+    final photo = background;
+    final page = Scaffold(
+      backgroundColor: photo == null ? null : Colors.transparent,
       appBar: AppBar(
         title: Text(title),
         leading: IconButton(
@@ -35,6 +46,12 @@ class AppPage extends StatelessWidget {
         ),
         actions: [
           ...actions,
+          if (hasMedia)
+            IconButton(
+              icon: const Icon(Icons.campaign),
+              tooltip: 'Soundboard',
+              onPressed: () => showSoundboard(context),
+            ),
           IconButton(
             icon: const Icon(Icons.menu_book),
             tooltip: 'Zasady punktacji',
@@ -47,11 +64,27 @@ class AppPage extends StatelessWidget {
         child: Align(
           alignment: Alignment.topCenter,
           child: ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: maxWidth),
+            constraints: BoxConstraints(
+              maxWidth: tv ? maxWidth * 1.4 : maxWidth,
+            ),
             child: child,
           ),
         ),
       ),
+    );
+    if (photo == null) return page;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: AppColors.background,
+        image: DecorationImage(
+          image: photo,
+          fit: BoxFit.cover,
+          opacity: 0.35,
+          // Uszkodzony plik = zwykłe ciemne tło.
+          onError: (_, _) {},
+        ),
+      ),
+      child: page,
     );
   }
 }

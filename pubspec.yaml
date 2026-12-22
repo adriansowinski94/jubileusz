@@ -4,7 +4,7 @@ publish_to: 'none'
 
 # Wersja = tag wydania (vX.Y.Z). Numer po „+” podbijamy przy każdym wydaniu.
 # W CI build-number nadpisuje numer przebiegu GitHub Actions.
-version: 0.2.0+2
+version: 0.3.0+3
 
 environment:
   sdk: ^3.11.5
@@ -18,6 +18,12 @@ dependencies:
   flutter_riverpod: ^3.5.0
   go_router: ^18.1.4
   material_ui: ^1.11.1
+  # Media, ustawienia i dyplom (v0.3)
+  video_player: ^2.11.0
+  video_player_win: ^3.3.0
+  shared_preferences: ^2.5.3
+  file_selector: ^1.0.4
+  pdf: ^3.11.3
 
 dev_dependencies:
   flutter_test:

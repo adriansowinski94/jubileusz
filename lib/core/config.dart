@@ -5,7 +5,7 @@ class AppConfig {
   const AppConfig._();
 
   /// Zgodna z `version` w pubspec.yaml (pilnuje tego test).
-  static const version = '0.2.0';
+  static const version = '0.3.0';
 
   static const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
   static const supabaseKey = String.fromEnvironment('SUPABASE_KEY');

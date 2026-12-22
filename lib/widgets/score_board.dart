@@ -68,6 +68,8 @@ class _PlayerSide extends StatelessWidget {
     final t = state.tournament;
     final color = t.colorOf(player);
     final points = player == 1 ? state.standings.p1 : state.standings.p2;
+    final streak = state.streak;
+    final hot = streak.isHot && streak.player == player;
     return Column(
       children: [
         FittedBox(
@@ -84,14 +86,19 @@ class _PlayerSide extends StatelessWidget {
         ),
         FittedBox(
           fit: BoxFit.scaleDown,
-          child: Text(
-            '$points',
-            style: TextStyle(
-              fontSize: 72,
-              height: 1.1,
-              fontWeight: FontWeight.w900,
-              color: color,
-              shadows: [Shadow(color: color, blurRadius: 24)],
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0, end: points.toDouble()),
+            duration: const Duration(milliseconds: 900),
+            curve: Curves.easeOutCubic,
+            builder: (context, value, _) => Text(
+              '${value.round()}',
+              style: TextStyle(
+                fontSize: 72,
+                height: 1.1,
+                fontWeight: FontWeight.w900,
+                color: color,
+                shadows: [Shadow(color: color, blurRadius: 24)],
+              ),
             ),
           ),
         ),
@@ -100,6 +107,18 @@ class _PlayerSide extends StatelessWidget {
           total: state.jokersTotal(player),
           color: color,
         ),
+        if (hot)
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.local_fire_department,
+                size: 18,
+                color: Colors.deepOrangeAccent,
+              ),
+              Text(' ${streak.length} z rzędu'),
+            ],
+          ),
       ],
     );
   }

@@ -1,0 +1,209 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../app/router.dart';
+import '../../data/tournament_repository.dart';
+import '../../domain/media_names.dart';
+import '../../services/tv_window.dart';
+import '../../state/media_provider.dart';
+import '../../state/settings_provider.dart';
+import '../../state/show_controller.dart';
+import '../../state/show_steps.dart';
+import '../../state/sound_player.dart';
+import '../../state/tournament_controller.dart';
+import 'result_view.dart';
+import 'video_view.dart';
+
+/// Leży nad całą apką: obserwuje turniej i puszcza widowisko (wyniki,
+/// półmetek, filmy, mistrz). Obsługuje też klawisze F11 i Esc.
+class ShowOverlay extends ConsumerStatefulWidget {
+  const ShowOverlay({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  ConsumerState<ShowOverlay> createState() => _ShowOverlayState();
+}
+
+class _ShowOverlayState extends ConsumerState<ShowOverlay> {
+  @override
+  void initState() {
+    super.initState();
+    HardwareKeyboard.instance.addHandler(_onKey);
+  }
+
+  @override
+  void dispose() {
+    HardwareKeyboard.instance.removeHandler(_onKey);
+    super.dispose();
+  }
+
+  bool _onKey(KeyEvent event) {
+    if (event is! KeyDownEvent) return false;
+    if (event.logicalKey == LogicalKeyboardKey.f11 && TvWindow.supported) {
+      ref.read(tvModeProvider.notifier).toggle();
+      return true;
+    }
+    final queue = ref.read(showProvider);
+    if (event.logicalKey == LogicalKeyboardKey.escape && queue.isNotEmpty) {
+      ref.read(showProvider.notifier).finish(queue.first);
+      return true;
+    }
+    return false;
+  }
+
+  void _onTournament(TournamentState? before, TournamentState? after) {
+    final sound = ref.read(soundPlayerProvider);
+    if (jokerJustPlayed(before, after)) unawaited(sound.effect(Sfx.joker));
+    final started =
+        after != null &&
+        after.playedCount == 0 &&
+        before?.tournament.id != after.tournament.id;
+    if (started) unawaited(sound.effect(Sfx.start));
+
+    final clips = ref.read(settingsProvider).aiClips
+        ? ref.read(mediaLibraryProvider).value?.aiClips
+        : null;
+    ref
+        .read(showProvider.notifier)
+        .add(showStepsAfter(before, after, aiClips: clips ?? const []));
+  }
+
+  void _onQueue(List<ShowStep>? before, List<ShowStep> queue) {
+    final step = queue.isEmpty ? null : queue.first;
+    if (before != null && before.isNotEmpty && identical(before.first, step)) {
+      return;
+    }
+    final sound = ref.read(soundPlayerProvider)..duck(step is VideoStep);
+    switch (step) {
+      case ResultStep(:final taunt):
+        unawaited(sound.effect(taunt == null ? Sfx.result : Sfx.streak));
+      case HalftimeStep():
+        unawaited(sound.effect(Sfx.halftime));
+      case VideoStep():
+        sound.stopEffect();
+      case final ChampionStep champion:
+        // Poza powiadomieniem kolejki, bo zmienia ją jeszcze raz.
+        scheduleMicrotask(() {
+          if (!mounted) return;
+          ref.read(showProvider.notifier).finish(champion);
+          ref.read(routerProvider).go('/mistrz');
+        });
+      case null:
+        break;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ref
+      ..listen(tournamentProvider, (before, after) {
+        // Pierwsze wczytanie to nie wydarzenie.
+        if (before == null || !before.hasValue || !after.hasValue) return;
+        _onTournament(before.value, after.value);
+      })
+      ..listen(showProvider, _onQueue)
+      // Wczytuje media od razu po starcie apki.
+      ..watch(mediaLibraryProvider);
+    final queue = ref.watch(showProvider);
+    final step = queue.isEmpty ? null : queue.first;
+
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        widget.child,
+        if (step != null && step is! ChampionStep)
+          _StepView(
+            key: ObjectKey(step),
+            step: step,
+            videoVolume: ref.watch(settingsProvider).videoVolume,
+            onDone: () => ref.read(showProvider.notifier).finish(step),
+          ),
+      ],
+    );
+  }
+}
+
+class _StepView extends StatefulWidget {
+  const _StepView({
+    super.key,
+    required this.step,
+    required this.videoVolume,
+    required this.onDone,
+  });
+
+  final ShowStep step;
+  final double videoVolume;
+  final VoidCallback onDone;
+
+  @override
+  State<_StepView> createState() => _StepViewState();
+}
+
+class _StepViewState extends State<_StepView> {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    // Film kończy się sam, reszta znika po chwili albo po kliknięciu.
+    final duration = switch (widget.step) {
+      ResultStep(:final taunt) => taunt == null ? 4 : 8,
+      HalftimeStep() => 10,
+      VideoStep() || ChampionStep() => 0,
+    };
+    if (duration > 0) _timer = Timer(Duration(seconds: duration), _done);
+  }
+
+  void _done() {
+    if (mounted) widget.onDone();
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: switch (widget.step) {
+        VideoStep(:final path) => VideoView(
+          path: path,
+          volume: widget.videoVolume,
+          onDone: _done,
+        ),
+        final ResultStep step => _Tappable(
+          onTap: _done,
+          child: ResultView(step: step),
+        ),
+        final HalftimeStep step => _Tappable(
+          onTap: _done,
+          child: HalftimeView(step: step),
+        ),
+        ChampionStep() => const SizedBox.shrink(),
+      },
+    );
+  }
+}
+
+class _Tappable extends StatelessWidget {
+  const _Tappable({required this.onTap, required this.child});
+
+  final VoidCallback onTap;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: SizedBox.expand(child: child),
+    );
+  }
+}

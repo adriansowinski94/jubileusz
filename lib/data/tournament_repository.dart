@@ -8,6 +8,8 @@ import '../domain/pot.dart';
 import '../domain/result_rules.dart';
 import '../domain/scoring.dart';
 import '../domain/standings.dart';
+import '../domain/streak.dart';
+import '../domain/timeline.dart';
 import 'errors.dart';
 import 'models.dart';
 
@@ -87,6 +89,23 @@ class TournamentState {
     }
     return last;
   }
+
+  /// Rozegrane gry w kolejności grania (nie numerów).
+  List<TournamentGame> get playedInOrder =>
+      [
+        for (final g in games)
+          if (g.done && g.winner != null) g,
+      ]..sort((a, b) {
+        final at = a.playedAt;
+        final bt = b.playedAt;
+        if (at == null || bt == null) return a.orderNo.compareTo(b.orderNo);
+        return at.compareTo(bt);
+      });
+
+  Streak get streak => Streak.of([for (final g in playedInOrder) ?g.winner]);
+
+  Timeline get timeline =>
+      Timeline.from([for (final g in playedInOrder) ?g.played]);
 
   /// Ruletka czeka od półmetka, dopóki jest w co grać.
   bool get halftimePending =>

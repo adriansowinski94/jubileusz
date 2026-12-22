@@ -9,6 +9,7 @@ import '../../data/tournament_repository.dart';
 import '../../state/auth_providers.dart';
 import '../../state/tournament_controller.dart';
 import '../../widgets/common.dart';
+import '../../widgets/media_folder.dart';
 import '../../widgets/rules_dialog.dart';
 import '../../widgets/score_board.dart';
 
@@ -50,7 +51,9 @@ class HomeScreen extends ConsumerWidget {
                     onRetry: () => ref.invalidate(tournamentProvider),
                     builder: (state) => _HomeBody(state: state, isHost: isHost),
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 16),
+                  const MediaFolderCard(),
+                  const SizedBox(height: 8),
                   const _Footer(),
                 ],
               ),
@@ -118,6 +121,11 @@ class _HomeBody extends StatelessWidget {
               icon: Icons.sports_esports,
               label: 'PULA GIER',
               onPressed: () => context.go('/pula'),
+            ),
+            _HomeButton(
+              icon: Icons.settings,
+              label: 'USTAWIENIA',
+              onPressed: () => context.go('/ustawienia'),
             ),
           ],
         ),

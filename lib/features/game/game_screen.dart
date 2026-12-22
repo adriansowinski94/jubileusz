@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,7 +9,13 @@ import '../../core/category_icons.dart';
 import '../../data/models.dart';
 import '../../data/tournament_repository.dart';
 import '../../domain/scoring.dart';
+import '../../services/media_files.dart';
 import '../../state/auth_providers.dart';
+import '../../state/media_provider.dart';
+import '../../state/settings_provider.dart';
+import '../../state/show_controller.dart';
+import '../../state/show_steps.dart';
+import '../../state/sound_player.dart';
 import '../../state/tournament_controller.dart';
 import '../../widgets/common.dart';
 import 'draw_panel.dart';
@@ -24,6 +32,10 @@ class GameScreen extends ConsumerWidget {
     final value = ref.watch(tournamentProvider);
     final isHost = ref.watch(isHostProvider);
     final game = value.value?.gameById(gameId);
+    final library = ref.watch(mediaLibraryProvider).value;
+    final background = game == null
+        ? null
+        : library?.path(game.game.media.background);
 
     return AppPage(
       title: game == null
@@ -31,6 +43,9 @@ class GameScreen extends ConsumerWidget {
           : 'Gra ${game.orderNo} z ${value.value?.games.length ?? 0}',
       backTo: '/turniej',
       maxWidth: 800,
+      background: background == null
+          ? null
+          : ResizeImage(mediaImage(background), width: 1920),
       child: AsyncView(
         value: value,
         onRetry: () => ref.invalidate(tournamentProvider),
@@ -74,78 +89,161 @@ class _GameBodyState extends State<_GameBody> {
     final editing = widget.isHost && (!tg.done || _correcting);
     final favorite = tg.favorite;
 
-    return ListView(
+    // Nie ListView: przewinięcie nie może wyłączyć muzyki ani skasować wyniku.
+    return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
-      children: [
-        Text(
-          game.name,
-          textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w900),
-        ),
-        const SizedBox(height: 12),
-        Wrap(
-          alignment: WrapAlignment.center,
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            Chip(
-              avatar: Icon(categoryIcon(game.category?.icon), size: 18),
-              label: Text(game.category?.name ?? 'Inne'),
-            ),
-            Chip(label: Text('${game.weight} pkt')),
-            Chip(
-              label: Text(
-                favorite.side == 0
-                    ? 'Bez faworyta'
-                    : 'Faworyt: ${favorite.label(t.player1.name, t.player2.name)}',
-                style: TextStyle(
-                  color: favorite.side == 0 ? null : t.colorOf(favorite.side),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _GameMedia(game: tg, isNext: widget.state.next?.id == tg.id),
+          Text(
+            game.name,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w900),
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              Chip(
+                avatar: Icon(categoryIcon(game.category?.icon), size: 18),
+                label: Text(game.category?.name ?? 'Inne'),
+              ),
+              Chip(label: Text('${game.weight} pkt')),
+              Chip(
+                label: Text(
+                  favorite.side == 0
+                      ? 'Bez faworyta'
+                      : 'Faworyt: ${favorite.label(t.player1.name, t.player2.name)}',
+                  style: TextStyle(
+                    color: favorite.side == 0 ? null : t.colorOf(favorite.side),
+                  ),
                 ),
               ),
+            ],
+          ),
+          if (game.rules.isNotEmpty || game.components.isNotEmpty)
+            SectionCard(
+              title: 'ZASADY',
+              child: Text(
+                [
+                  if (game.rules.isNotEmpty) game.rules,
+                  if (game.components.isNotEmpty)
+                    'Gry: ${game.components.join(', ')}.',
+                ].join('\n\n'),
+              ),
             ),
-          ],
-        ),
-        if (game.rules.isNotEmpty || game.components.isNotEmpty)
-          SectionCard(
-            title: 'ZASADY',
-            child: Text(
-              [
-                if (game.rules.isNotEmpty) game.rules,
-                if (game.components.isNotEmpty)
-                  'Gry: ${game.components.join(', ')}.',
-              ].join('\n\n'),
+          if (game.drawType != null)
+            DrawPanel(
+              tournament: t,
+              game: tg,
+              enabled: widget.isHost && !tg.done,
+            ),
+          if (tg.done && !_correcting)
+            _ResultCard(
+              tournament: t,
+              game: tg,
+              onCorrect: widget.isHost
+                  ? () => setState(() => _correcting = true)
+                  : null,
+            )
+          else if (editing) ...[
+            _JokerCard(state: widget.state, game: tg),
+            ResultEditor(
+              tournament: t,
+              game: tg,
+              onSaved: () {
+                if (!mounted) return;
+                if (_correcting) {
+                  setState(() => _correcting = false);
+                } else {
+                  context.go('/turniej');
+                }
+              },
+            ),
+          ] else
+            const ReadOnlyNotice(),
+        ],
+      ),
+    );
+  }
+}
+
+/// Zdjęcie gry, intro i podkład. Bez folderu z mediami nic nie pokazuje.
+class _GameMedia extends ConsumerStatefulWidget {
+  const _GameMedia({required this.game, required this.isNext});
+
+  final TournamentGame game;
+  final bool isNext;
+
+  @override
+  ConsumerState<_GameMedia> createState() => _GameMediaState();
+}
+
+class _GameMediaState extends ConsumerState<_GameMedia> {
+  late final SoundPlayer _sound;
+
+  @override
+  void initState() {
+    super.initState();
+    _sound = ref.read(soundPlayerProvider);
+    if (!widget.game.done) unawaited(_enter());
+  }
+
+  @override
+  void didUpdateWidget(_GameMedia oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.game.done && !oldWidget.game.done) unawaited(_sound.beat(null));
+  }
+
+  @override
+  void dispose() {
+    unawaited(_sound.beat(null));
+    super.dispose();
+  }
+
+  Future<void> _enter() async {
+    final library = await ref.read(mediaLibraryProvider.future);
+    if (!mounted || library == null) return;
+    final media = widget.game.game.media;
+    final intro = library.path(media.intro);
+    if (widget.isNext &&
+        intro != null &&
+        ref.read(settingsProvider).autoIntro) {
+      ref.read(showProvider.notifier).autoIntro(widget.game.id, intro);
+    }
+    await _sound.beat(media.beat);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final library = ref.watch(mediaLibraryProvider).value;
+    if (library == null) return const SizedBox.shrink();
+    final media = widget.game.game.media;
+    final photo = library.path(media.photo);
+    final intro = library.path(media.intro);
+    return Column(
+      children: [
+        if (photo != null)
+          ClipRRect(
+            borderRadius: BorderRadius.circular(16),
+            child: Image(
+              image: ResizeImage(mediaImage(photo), width: 1200),
+              height: 260,
+              fit: BoxFit.contain,
+              errorBuilder: (_, _, _) => const SizedBox.shrink(),
             ),
           ),
-        if (game.drawType != null)
-          DrawPanel(
-            tournament: t,
-            game: tg,
-            enabled: widget.isHost && !tg.done,
+        if (intro != null)
+          TextButton.icon(
+            onPressed: () =>
+                ref.read(showProvider.notifier).add([VideoStep(intro)]),
+            icon: const Icon(Icons.movie),
+            label: const Text('ODTWÓRZ INTRO'),
           ),
-        if (tg.done && !_correcting)
-          _ResultCard(
-            tournament: t,
-            game: tg,
-            onCorrect: widget.isHost
-                ? () => setState(() => _correcting = true)
-                : null,
-          )
-        else if (editing) ...[
-          _JokerCard(state: widget.state, game: tg),
-          ResultEditor(
-            tournament: t,
-            game: tg,
-            onSaved: () {
-              if (!mounted) return;
-              if (_correcting) {
-                setState(() => _correcting = false);
-              } else {
-                context.go('/turniej');
-              }
-            },
-          ),
-        ] else
-          const ReadOnlyNotice(),
+        const SizedBox(height: 8),
       ],
     );
   }

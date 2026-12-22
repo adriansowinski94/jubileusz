@@ -35,6 +35,10 @@ Skrypty w `supabase/` uruchamiamy ręcznie w Supabase → SQL Editor: najpierw c
 ## Konto turnieju
 Oglądać może każdy, zmieniać tylko zalogowane konto z rolą `host` (nadaje ją `supabase/003_v0.2_turniej.sql`). Konto: Supabase → Authentication → Users.
 
+## Media
+Filmy, muzyka i zdjęcia nie są w repo. Wersja Windows szuka folderu `media` obok apki i w folderach nad nią, a gdy go nie ma, wskazujesz go raz w Ustawieniach. Nazwy dla gry nr N: `introN.mp4`, `tloN.jpg`, `gra_N.jpg`, `beatN.mp3` (kolumna `games.media` może je nadpisać).
+
 ## Historia wersji
+- **0.3.0** – widowisko: intra, podkład, filmy AI, serie, ekran wyniku, finał z dyplomem PDF, wykres, soundboard, tryb TV (F11), ustawienia, instalator Windows.
 - **0.2.0** – cały turniej od kreatora do mistrza: losowanie gier z limitami, losowania drużyn, Jokery, ruletka na półmetku, pula, wyniki, edytor gier i kategorii, logowanie, zasady w apce.
 - **0.1.0** – fundamenty: szkielet, motyw i kolory graczy, Supabase, automatyczne wydania (Windows, web, APK), skrypty bazy.

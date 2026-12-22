@@ -32,7 +32,7 @@ git tag vX.Y.Z
 git push origin vX.Y.Z
 ```
 Actions → Release: test → Windows / APK → GitHub Release → Web (Cloudflare Pages).
-- Releases: 2 pliki (Windows zip, APK).
+- Releases: 2 pliki (instalator `JubileuszApp-Setup-vX.Y.Z.exe`, APK).
 - Web: https://jubileusz.pages.dev (albo nazwa projektu z `web.yml`) – odśwież, sprawdź wersję.
 
 ## Web bez wydania

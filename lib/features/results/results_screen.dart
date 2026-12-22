@@ -10,6 +10,7 @@ import '../../domain/standings.dart';
 import '../../state/tournament_controller.dart';
 import '../../widgets/common.dart';
 import '../../widgets/score_board.dart';
+import 'score_chart.dart';
 
 /// Wyniki: mistrz, Królowie kategorii i tabela gier.
 class ResultsScreen extends ConsumerWidget {
@@ -31,6 +32,15 @@ class ResultsScreen extends ConsumerWidget {
                 children: [
                   if (state.tournament.finished) _Champion(state: state),
                   ScoreBoard(state: state),
+                  if (state.playedCount > 1)
+                    SectionCard(
+                      title: 'PRZEBIEG TURNIEJU',
+                      child: ScoreChart(
+                        timeline: state.timeline,
+                        color1: state.tournament.color1,
+                        color2: state.tournament.color2,
+                      ),
+                    ),
                   if (state.standings.categories.isNotEmpty)
                     _Kings(state: state),
                   _GamesTable(state: state),
@@ -73,6 +83,11 @@ class _Champion extends StatelessWidget {
           Text(
             'Wygrana: ${PotRules.format(state.pot)}',
             style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 12),
+          FilledButton(
+            onPressed: () => context.go('/mistrz'),
+            child: const Text('FINAŁ I DYPLOM'),
           ),
         ],
       ),

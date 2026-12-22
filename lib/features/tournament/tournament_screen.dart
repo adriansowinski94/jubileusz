@@ -211,8 +211,8 @@ class _ChampionCard extends StatelessWidget {
           Text('Wygrana: ${PotRules.format(state.pot)}'),
           const SizedBox(height: 12),
           FilledButton(
-            onPressed: () => context.go('/wyniki'),
-            child: const Text('ZOBACZ WYNIKI'),
+            onPressed: () => context.go('/mistrz'),
+            child: const Text('FINAŁ I DYPLOM'),
           ),
         ],
       ),

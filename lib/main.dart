@@ -5,6 +5,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'app/app.dart';
 import 'app/config_error_app.dart';
 import 'core/config.dart';
+import 'services/settings_store.dart';
+import 'state/settings_provider.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -19,7 +21,15 @@ Future<void> main() async {
     publishableKey: AppConfig.supabaseKey,
   );
 
-  runApp(const ProviderScope(retry: _noRetry, child: JubileuszApp()));
+  final settings = await SettingsStore.load();
+
+  runApp(
+    ProviderScope(
+      retry: _noRetry,
+      overrides: [settingsStoreProvider.overrideWithValue(settings)],
+      child: const JubileuszApp(),
+    ),
+  );
 }
 
 /// Bez automatycznych ponowień Riverpoda – błąd od razu pokazujemy

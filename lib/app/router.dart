@@ -1,40 +1,59 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
+import '../features/champion/champion_screen.dart';
 import '../features/game/game_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/login/login_screen.dart';
 import '../features/pilot/pilot_screen.dart';
 import '../features/pool/pool_screen.dart';
 import '../features/results/results_screen.dart';
+import '../features/settings/settings_screen.dart';
 import '../features/setup/setup_screen.dart';
 import '../features/tournament/tournament_screen.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     routes: [
-      GoRoute(path: '/', builder: (context, state) => const HomeScreen()),
-      GoRoute(
-        path: '/logowanie',
-        builder: (context, state) => const LoginScreen(),
+      _route('/', (_) => const HomeScreen()),
+      _route('/logowanie', (_) => const LoginScreen()),
+      _route('/nowy', (_) => const SetupScreen()),
+      _route('/turniej', (_) => const TournamentScreen()),
+      _route(
+        '/gra/:id',
+        (state) => GameScreen(gameId: state.pathParameters['id'] ?? ''),
       ),
-      GoRoute(path: '/nowy', builder: (context, state) => const SetupScreen()),
-      GoRoute(
-        path: '/turniej',
-        builder: (context, state) => const TournamentScreen(),
-      ),
-      GoRoute(
-        path: '/gra/:id',
-        builder: (context, state) =>
-            GameScreen(gameId: state.pathParameters['id'] ?? ''),
-      ),
-      GoRoute(
-        path: '/wyniki',
-        builder: (context, state) => const ResultsScreen(),
-      ),
-      GoRoute(path: '/pula', builder: (context, state) => const PoolScreen()),
-      GoRoute(path: '/pilot', builder: (context, state) => const PilotScreen()),
+      _route('/wyniki', (_) => const ResultsScreen()),
+      _route('/mistrz', (_) => const ChampionScreen()),
+      _route('/pula', (_) => const PoolScreen()),
+      _route('/ustawienia', (_) => const SettingsScreen()),
+      _route('/pilot', (_) => const PilotScreen()),
     ],
     errorBuilder: (context, state) => const HomeScreen(),
   );
 });
+
+/// Ekran z płynnym przejściem: pojawia się i lekko dosuwa od dołu.
+GoRoute _route(String path, Widget Function(GoRouterState state) screen) =>
+    GoRoute(
+      path: path,
+      pageBuilder: (context, state) => CustomTransitionPage<void>(
+        key: state.pageKey,
+        child: screen(state),
+        transitionsBuilder: (context, animation, _, child) {
+          final curved = animation.drive(
+            CurveTween(curve: Curves.easeOutCubic),
+          );
+          return FadeTransition(
+            opacity: curved,
+            child: SlideTransition(
+              position: curved.drive(
+                Tween<Offset>(begin: const Offset(0, 0.03), end: Offset.zero),
+              ),
+              child: child,
+            ),
+          );
+        },
+      ),
+    );
