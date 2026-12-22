@@ -1,6 +1,6 @@
 # Wydanie – lista kontrolna
 
-Wydań robimy mało (przed turniejem i po większych etapach) – limit GitHub Actions jest wspólny z DartGarage. Jedno wydanie ≈ 25 centów z miesięcznej puli (build Windows liczy się ×2).
+Wydań robimy mało (przed turniejem i po większych etapach), bez wydań próbnych – limit GitHub Actions jest wspólny z DartGarage. Jedno wydanie ≈ 25 centów z miesięcznej puli (build Windows liczy się ×2).
 
 ## 1. Przygotowanie
 - [ ] Wszystkie paczki zacommitowane, CI na `main` zielone.
@@ -16,7 +16,7 @@ flutter analyze
 flutter test
 flutter build windows --release --dart-define-from-file=config.json
 ```
-Opcjonalnie uruchom `build\windows\x64\runner\Release\jubileusz.exe`.
+Uruchom `build\windows\x64\runner\Release\jubileusz.exe` i przeklikaj najważniejsze ekrany.
 
 ## 3. Commit
 ```
@@ -26,21 +26,18 @@ git push
 ```
 Poczekaj na zielone CI.
 
-## 4. Wydanie próbne (gdy są większe zmiany)
-```
-git tag vX.Y.Z-rc.1
-git push origin vX.Y.Z-rc.1
-```
-Actions → Release: test → Windows / web / APK → pre-release na GitHubie. Sprawdź: zip Windows (rozpakuj i uruchom), APK (zainstaluj na telefonie).
-Kolejna próba: `-rc.2` (tagów nie przesuwamy, bez `--force`).
-
-## 5. Wydanie
+## 4. Wydanie
 ```
 git tag vX.Y.Z
 git push origin vX.Y.Z
 ```
-Releases: 3 pliki (Windows zip, web zip, APK). Zbędne pre-release można usunąć ręcznie na GitHubie.
+Actions → Release: test → Windows / APK → GitHub Release → Web (Cloudflare Pages).
+- Releases: 2 pliki (Windows zip, APK).
+- Web: https://jubileusz.pages.dev (albo nazwa projektu z `web.yml`) – odśwież, sprawdź wersję.
+
+## Web bez wydania
+Poprawka tylko w wersji web: Actions → Web → Run workflow (gałąź `main`). Koszt ≈ 3–4 min Linuksa.
 
 ## Gdy wydanie się wysypie
-- Etap `test` sprawdza najpierw opis wydania i wersję w `pubspec.yaml` – popraw, commit, nowy tag `-rc.N`.
-- Błąd buildu: skopiuj log czerwonego kroku do Claude.
+- Etap `test` sprawdza najpierw opis wydania i wersję w `pubspec.yaml` – popraw, commit, nowy numer wersji (tagów nie przesuwamy, bez `--force`).
+- Błąd buildu albo wysyłki web: skopiuj log czerwonego kroku do Claude.

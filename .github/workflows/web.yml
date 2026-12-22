@@ -1,0 +1,39 @@
+name: Web
+
+# Wersja web na Cloudflare Pages (pełna apka w przeglądarce, na iPhonie jako PWA).
+# Ręcznie: Actions → Web → Run workflow (gałąź main). Automatycznie: po każdym wydaniu (release.yml).
+# Wymagane sekrety repo: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID (+ SUPABASE_URL, SUPABASE_KEY).
+on:
+  workflow_dispatch:
+  workflow_call:
+
+env:
+  APP_NAME: JubileuszApp
+  CF_PAGES_PROJECT: jubileusz
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: web-deploy
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version-file: pubspec.yaml
+          cache: true
+      - name: Config z sekretów
+        shell: bash
+        run: |
+          cat > config.json <<EOF
+          {"SUPABASE_URL":"${{ secrets.SUPABASE_URL }}","SUPABASE_KEY":"${{ secrets.SUPABASE_KEY }}","APP_NAME":"${{ env.APP_NAME }}"}
+          EOF
+      - run: flutter pub get
+      - run: flutter build web --release --dart-define-from-file=config.json
+      - uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy build/web --project-name=${{ env.CF_PAGES_PROJECT }} --branch=main --commit-dirty=true

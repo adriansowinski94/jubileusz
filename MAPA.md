@@ -26,6 +26,7 @@ Zawsze najpierw tutaj. Aktualizowana w każdej paczce z kodem.
 
 ## Pozostałe
 - `.github/workflows/ci.yml` – push/PR: format, analyze, test (Linux).
-- `.github/workflows/release.yml` – tag `v*`: test → build Windows / web / APK → GitHub Release (`-rc.N` = pre-release, opis z `docs/`).
+- `.github/workflows/release.yml` – tag `v*`: test (opis wydania + wersja) → build Windows / APK → GitHub Release (opis z `docs/`) → `web.yml`.
+- `.github/workflows/web.yml` – build web + wysyłka na Cloudflare Pages (ręcznie Run workflow albo z wydania).
 - `.github/dependabot.yml` – miesięczne, zgrupowane aktualizacje.
 - `RELEASE_CHECKLIST.md`, `docs/RELEASE_vX.Y.Z.md`, `README.md`, `config.example.json`.

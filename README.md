@@ -1,7 +1,7 @@
 # JubileuszApp
 
 Centrum dowodzenia corocznego turnieju gier z okazji rocznicy znajomości (Asinho vs Kokog).
-Flutter: Windows (ekran główny / TV), web (awaryjnie, laptop do wyników), Android (pilot). Dane: Supabase.
+Pełna apka na: Windows (główna, ekran na TV), web (Cloudflare Pages; na iPhonie jako PWA – „Dodaj do ekranu początkowego”) i Android. Telefon może też działać jako pilot (dźwięki, Jokery, karty specjalne). Dane: Supabase.
 
 ## Start
 ```
@@ -21,7 +21,8 @@ flutter test
 
 ## Media (poza repo)
 - Windows: `media/` w katalogu projektu
-- Web: `web/media/`
+- Web uruchamiany lokalnie: `web/media/`
+- Web na Cloudflare Pages: bez mediów (cichy fallback)
 
 ## Baza
 Skrypty w `supabase/` uruchamiamy ręcznie w Supabase → SQL Editor: najpierw część 1 (zmiana), potem część 2 (test – czerwony komunikat „WYNIK TESTU: OK” to sukces). Odtwarzają całą bazę (darmowy plan nie ma kopii zapasowych).
