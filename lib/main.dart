@@ -1,5 +1,5 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app/app.dart';
@@ -19,5 +19,9 @@ Future<void> main() async {
     publishableKey: AppConfig.supabaseKey,
   );
 
-  runApp(const ProviderScope(child: JubileuszApp()));
+  runApp(const ProviderScope(retry: _noRetry, child: JubileuszApp()));
 }
+
+/// Bez automatycznych ponowień Riverpoda – błąd od razu pokazujemy
+/// razem z przyciskiem „Spróbuj ponownie”.
+Duration? _noRetry(int retryCount, Object error) => null;

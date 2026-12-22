@@ -9,10 +9,7 @@ class PlayerColor {
   final Color color;
 
   /// Czarny lub biały tekst – zależnie od jasności koloru gracza.
-  Color get onColor =>
-      ThemeData.estimateBrightnessForColor(color) == Brightness.dark
-      ? Colors.white
-      : Colors.black;
+  Color get onColor => onColorFor(color);
 
   /// Zapis do bazy, np. `#2D8CFF`.
   String get hex =>
@@ -41,4 +38,18 @@ class PlayerPalette {
     }
     return null;
   }
+}
+
+/// Czytelny kolor tekstu na tle [background].
+Color onColorFor(Color background) =>
+    ThemeData.estimateBrightnessForColor(background) == Brightness.dark
+    ? Colors.white
+    : Colors.black;
+
+/// `#RRGGBB` z bazy → kolor (przy błędzie niebieski).
+Color colorFromHex(String? hex) {
+  final value = int.tryParse((hex ?? '').replaceFirst('#', ''), radix: 16);
+  return value == null
+      ? PlayerPalette.all.first.color
+      : Color(0xFF000000 | value);
 }

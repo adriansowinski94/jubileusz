@@ -32,5 +32,9 @@ Skrypty w `supabase/` uruchamiamy ręcznie w Supabase → SQL Editor: najpierw c
 - `RELEASE_CHECKLIST.md` – procedura wydania.
 - `docs/RELEASE_vX.Y.Z.md` – opisy wydań.
 
+## Konto turnieju
+Oglądać może każdy, zmieniać tylko zalogowane konto z rolą `host` (nadaje ją `supabase/003_v0.2_turniej.sql`). Konto: Supabase → Authentication → Users.
+
 ## Historia wersji
+- **0.2.0** – cały turniej od kreatora do mistrza: losowanie gier z limitami, losowania drużyn, Jokery, ruletka na półmetku, pula, wyniki, edytor gier i kategorii, logowanie, zasady w apce.
 - **0.1.0** – fundamenty: szkielet, motyw i kolory graczy, Supabase, automatyczne wydania (Windows, web, APK), skrypty bazy.

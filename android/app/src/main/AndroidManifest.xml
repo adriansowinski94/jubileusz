@@ -1,6 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Bez tego wydanie APK nie ma internetu (debug dodaje je samo). -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+
     <application
-        android:label="jubileusz"
+        android:label="JubileuszApp"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

@@ -1,16 +1,30 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'catalog_repository.dart';
+import 'models.dart';
+import 'tournament_repository.dart';
+
 final supabaseProvider = Provider<SupabaseClient>(
   (ref) => Supabase.instance.client,
 );
 
-/// Etap 0: test połączenia – liczba aktywnych gier w puli.
-final gamePoolCountProvider = FutureProvider<int>((ref) async {
-  final rows = await ref
-      .watch(supabaseProvider)
-      .from('games')
-      .select('id')
-      .eq('active', true);
-  return rows.length;
-});
+final catalogRepositoryProvider = Provider<CatalogRepository>(
+  (ref) => CatalogRepository(ref.watch(supabaseProvider)),
+);
+
+final tournamentRepositoryProvider = Provider<TournamentRepository>(
+  (ref) => TournamentRepository(ref.watch(supabaseProvider)),
+);
+
+final gamesProvider = FutureProvider<List<Game>>(
+  (ref) => ref.watch(catalogRepositoryProvider).fetchGames(),
+);
+
+final categoriesProvider = FutureProvider<List<GameCategory>>(
+  (ref) => ref.watch(catalogRepositoryProvider).fetchCategories(),
+);
+
+final playersProvider = FutureProvider<List<Player>>(
+  (ref) => ref.watch(catalogRepositoryProvider).fetchPlayers(),
+);
