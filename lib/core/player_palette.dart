@@ -11,8 +11,8 @@ class PlayerColor {
   /// Czarny lub biały tekst – zależnie od jasności koloru gracza.
   Color get onColor =>
       ThemeData.estimateBrightnessForColor(color) == Brightness.dark
-          ? Colors.white
-          : Colors.black;
+      ? Colors.white
+      : Colors.black;
 
   /// Zapis do bazy, np. `#2D8CFF`.
   String get hex =>

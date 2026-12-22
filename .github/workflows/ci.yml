@@ -1,9 +1,13 @@
 name: CI
 
+# Oszczędnie (darmowy limit Actions wspólny z DartGarage):
+# tylko format + analyze + test na Linuksie, bez buildów.
 on:
   push:
     branches: [main]
+    paths-ignore: ['**.md', 'docs/**', 'supabase/**']
   pull_request:
+    paths-ignore: ['**.md', 'docs/**', 'supabase/**']
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -12,6 +16,7 @@ concurrency:
 jobs:
   analyze-test:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: subosito/flutter-action@v2
@@ -19,23 +24,7 @@ jobs:
           flutter-version-file: pubspec.yaml
           cache: true
       - run: flutter pub get
+      - name: Format
+        run: dart format --output=none --set-exit-if-changed lib test
       - run: flutter analyze
       - run: flutter test
-
-  build-web:
-    needs: analyze-test
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: subosito/flutter-action@v2
-        with:
-          flutter-version-file: pubspec.yaml
-          cache: true
-      - name: Config z sekretów
-        shell: bash
-        run: |
-          cat > config.json <<EOF
-          {"SUPABASE_URL":"${{ secrets.SUPABASE_URL }}","SUPABASE_KEY":"${{ secrets.SUPABASE_KEY }}","APP_NAME":"JubileuszApp"}
-          EOF
-      - run: flutter pub get
-      - run: flutter build web --release --dart-define-from-file=config.json

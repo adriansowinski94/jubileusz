@@ -11,5 +11,6 @@ class AccentColor extends Notifier<Color> {
   void set(Color color) => state = color;
 }
 
-final accentColorProvider =
-    NotifierProvider<AccentColor, Color>(AccentColor.new);
+final accentColorProvider = NotifierProvider<AccentColor, Color>(
+  AccentColor.new,
+);

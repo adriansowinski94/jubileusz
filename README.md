@@ -1,7 +1,7 @@
 # JubileuszApp
 
-Centrum dowodzenia turnieju jubileuszowego (Asinho vs Kokog).
-Flutter: Windows (ekran główny), Web (awaryjnie / laptop), Android (pilot). Dane: Supabase.
+Centrum dowodzenia corocznego turnieju gier z okazji rocznicy znajomości (Asinho vs Kokog).
+Flutter: Windows (ekran główny / TV), web (awaryjnie, laptop do wyników), Android (pilot). Dane: Supabase.
 
 ## Start
 ```
@@ -10,15 +10,26 @@ copy config.example.json config.json   # uzupełnij URL i klucz Supabase
 flutter run -d windows --dart-define-from-file=config.json
 flutter run -d chrome  --dart-define-from-file=config.json
 ```
+W Android Studio: Run → Edit Configurations → Additional run args: `--dart-define-from-file=config.json`.
+
+## Przed commitem
+```
+dart format .
+flutter analyze
+flutter test
+```
 
 ## Media (poza repo)
-- Windows: folder `media/` w katalogu projektu
-- Web: folder `web/media/`
+- Windows: `media/` w katalogu projektu
+- Web: `web/media/`
 
-## Wydanie
-```
-git tag v0.1.0
-git push origin v0.1.0
-```
-GitHub Actions: testy → build Windows / Web / APK → GitHub Release.
-Wymagane sekrety repo: `SUPABASE_URL`, `SUPABASE_KEY`.
+## Baza
+Skrypty w `supabase/` uruchamiamy ręcznie w Supabase → SQL Editor: najpierw część 1 (zmiana), potem część 2 (test – czerwony komunikat „WYNIK TESTU: OK” to sukces). Odtwarzają całą bazę (darmowy plan nie ma kopii zapasowych).
+
+## Dokumenty
+- `MAPA.md` – mapa plików i kluczowych klas.
+- `RELEASE_CHECKLIST.md` – procedura wydania.
+- `docs/RELEASE_vX.Y.Z.md` – opisy wydań.
+
+## Historia wersji
+- **0.1.0** – fundamenty: szkielet, motyw i kolory graczy, Supabase, automatyczne wydania (Windows, web, APK), skrypty bazy.

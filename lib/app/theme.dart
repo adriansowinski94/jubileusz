@@ -12,16 +12,18 @@ class AppColors {
 
 /// Ciemny motyw; [accent] = kolor aktualnego lidera (domyślnie złoto).
 ThemeData buildTheme(Color accent) {
-  final scheme = ColorScheme.fromSeed(
-    seedColor: accent,
-    brightness: Brightness.dark,
-  ).copyWith(
-    primary: accent,
-    onPrimary: ThemeData.estimateBrightnessForColor(accent) == Brightness.dark
-        ? Colors.white
-        : Colors.black,
-    surface: AppColors.surface,
-  );
+  final scheme =
+      ColorScheme.fromSeed(
+        seedColor: accent,
+        brightness: Brightness.dark,
+      ).copyWith(
+        primary: accent,
+        onPrimary:
+            ThemeData.estimateBrightnessForColor(accent) == Brightness.dark
+            ? Colors.white
+            : Colors.black,
+        surface: AppColors.surface,
+      );
 
   return ThemeData(
     useMaterial3: true,
