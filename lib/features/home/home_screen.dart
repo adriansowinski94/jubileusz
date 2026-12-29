@@ -137,6 +137,11 @@ class _HomeBody extends ConsumerWidget {
               onPressed: () => context.go('/pula'),
             ),
             _HomeButton(
+              icon: Icons.history,
+              label: 'HISTORIA',
+              onPressed: () => context.go('/historia'),
+            ),
+            _HomeButton(
               icon: Icons.style,
               label: 'KARTY',
               onPressed: () => context.go('/karty'),

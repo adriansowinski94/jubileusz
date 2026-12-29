@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/theme.dart';
 import '../../domain/scoring.dart';
 import '../../state/show_steps.dart';
+import '../award_chip.dart';
 
 /// Wielki wynik gry: zwycięzca, wyskakujące punkty i ewentualna seria.
 class ResultView extends StatelessWidget {
@@ -72,6 +73,17 @@ class ResultView extends StatelessWidget {
             taunt,
             textAlign: TextAlign.center,
             style: const TextStyle(fontSize: 26, fontStyle: FontStyle.italic),
+          ),
+        ],
+        if (step.awards.isNotEmpty) ...[
+          const SizedBox(height: 24),
+          _Pop(
+            delay: 0.5,
+            child: AwardWrap(
+              tournament: step.tournament,
+              awards: step.awards,
+              showPlayer: true,
+            ),
           ),
         ],
       ],

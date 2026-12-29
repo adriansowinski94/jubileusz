@@ -1,6 +1,7 @@
 import '../data/models.dart';
 import '../data/tournament_repository.dart';
 import '../domain/ai_clip_plan.dart';
+import '../domain/awards.dart';
 import '../domain/cards.dart';
 import '../domain/streak.dart';
 
@@ -16,6 +17,7 @@ class ResultStep extends ShowStep {
     required this.game,
     required this.streak,
     this.taunt,
+    this.awards = const [],
   });
 
   final Tournament tournament;
@@ -24,6 +26,9 @@ class ResultStep extends ShowStep {
 
   /// Docinek dla przegrywającego (tylko przy serii).
   final String? taunt;
+
+  /// Odznaki zdobyte tą grą.
+  final List<EarnedAward> awards;
 }
 
 /// Półmetek turnieju.
@@ -92,6 +97,7 @@ List<ShowStep> showStepsAfter(
                 index: after.playedCount,
               )
             : null,
+        awards: _newAwards(before, after),
       ),
     );
     if (after.halftimePending && !before.halftimePending) {
@@ -109,6 +115,14 @@ List<ShowStep> showStepsAfter(
     steps.add(const ChampionStep());
   }
   return steps;
+}
+
+List<EarnedAward> _newAwards(TournamentState before, TournamentState after) {
+  final old = before.awards.toSet();
+  return [
+    for (final a in after.awards)
+      if (!old.contains(a)) a,
+  ];
 }
 
 /// Świeżo zagrane karty, na które rywal może jeszcze odpowiedzieć.

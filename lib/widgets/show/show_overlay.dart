@@ -8,6 +8,7 @@ import '../../app/router.dart';
 import '../../data/tournament_repository.dart';
 import '../../domain/media_names.dart';
 import '../../services/tv_window.dart';
+import '../../state/break_controller.dart';
 import '../../state/card_table.dart';
 import '../../state/media_provider.dart';
 import '../../state/pilot_host.dart';
@@ -16,6 +17,7 @@ import '../../state/show_controller.dart';
 import '../../state/show_steps.dart';
 import '../../state/sound_player.dart';
 import '../../state/tournament_controller.dart';
+import 'break_view.dart';
 import 'card_view.dart';
 import 'result_view.dart';
 import 'video_view.dart';
@@ -173,10 +175,13 @@ class _ShowOverlayState extends ConsumerState<ShowOverlay> {
     final queue = ref.watch(showProvider);
     final step = queue.isEmpty ? null : queue.first;
 
+    final breakEnd = ref.watch(breakProvider);
+
     return Stack(
       fit: StackFit.expand,
       children: [
         widget.child,
+        if (breakEnd != null) BreakView(key: ValueKey(breakEnd), end: breakEnd),
         if (step != null && step is! ChampionStep)
           _StepView(
             key: ObjectKey(step),
@@ -213,7 +218,12 @@ class _StepViewState extends State<_StepView> {
     super.initState();
     // Film kończy się sam, reszta znika po chwili albo po kliknięciu.
     final duration = switch (widget.step) {
-      ResultStep(:final taunt) => taunt == null ? 4 : 8,
+      ResultStep(:final taunt, :final awards) =>
+        taunt != null
+            ? 8
+            : awards.isNotEmpty
+            ? 6
+            : 4,
       HalftimeStep() => 10,
       VideoStep() || CardStep() || ChampionStep() => 0,
     };

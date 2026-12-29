@@ -12,8 +12,10 @@ import '../../data/tournament_repository.dart';
 import '../../domain/media_names.dart';
 import '../../domain/pot.dart';
 import '../../services/diploma_pdf.dart';
+import '../../services/save_file.dart';
 import '../../state/sound_player.dart';
 import '../../state/tournament_controller.dart';
+import '../../widgets/award_chip.dart';
 import '../../widgets/common.dart';
 import '../../widgets/show/confetti.dart';
 import 'diploma.dart';
@@ -138,7 +140,7 @@ class _ChampionState extends ConsumerState<_Champion> {
                 spacing: 12,
                 runSpacing: 12,
                 children: [
-                  if (canSaveDiploma)
+                  if (canSaveFiles)
                     FilledButton.icon(
                       onPressed: _saving ? null : _save,
                       icon: const Icon(Icons.picture_as_pdf),
@@ -165,6 +167,8 @@ class _ChampionState extends ConsumerState<_Champion> {
                   ),
                 ),
               ),
+              const SizedBox(height: 24),
+              AwardsCard(tournament: t, awards: state.awards),
               const SizedBox(height: 24),
             ],
           ),

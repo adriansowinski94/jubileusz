@@ -1,7 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jubileusz/data/models.dart';
 import 'package:jubileusz/data/tournament_repository.dart';
+import 'package:jubileusz/domain/awards.dart';
 import 'package:jubileusz/domain/cards.dart';
+import 'package:jubileusz/services/tournament_csv.dart';
 import 'package:jubileusz/state/show_steps.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -138,5 +140,22 @@ void main() {
     expect(cardStepsAfter(pending, pending), isEmpty);
     expect(cardStepsAfter(empty, withPlay(PlayStatus.active)), isEmpty);
     expect(cardStepsAfter(null, pending), isEmpty);
+  });
+
+  test('Nowa odznaka pokazuje się przy wyniku, który ją dał', () {
+    final first = showStepsAfter(_state([]), _state([1])).first as ResultStep;
+    expect(first.awards.single.award, Award.firstBlood);
+    final third =
+        showStepsAfter(_state([1, 1]), _state([1, 1, 1])).first as ResultStep;
+    expect(third.awards.single.award, Award.hatTrick);
+  });
+
+  test('Eksport ma wiersz na każdą grę', () {
+    final csv = tournamentCsv(_state([1, 2]));
+    final lines = csv.split('\r\n');
+    // Nagłówek, 5 gier, pusty wiersz, suma, pula i koniec pliku.
+    expect(lines, hasLength(10));
+    expect(lines.first, contains('Punkty Asinho'));
+    expect(lines[1], contains('Gra 1'));
   });
 }

@@ -171,6 +171,8 @@ class Tournament {
     this.finished = false,
     this.winnerId,
     this.cardsMode = CardsMode.off,
+    this.isTest = false,
+    this.startedAt,
   });
 
   factory Tournament.fromJson(Json json) => Tournament(
@@ -191,6 +193,8 @@ class Tournament {
     finished: json['status'] == 'finished',
     winnerId: json['winner_id'] as String?,
     cardsMode: CardsMode.fromName(json['cards_mode'] as String?),
+    isTest: json['is_test'] as bool? ?? false,
+    startedAt: _date(json['started_at']),
   );
 
   final String id;
@@ -210,6 +214,10 @@ class Tournament {
   final bool finished;
   final String? winnerId;
   final CardsMode cardsMode;
+
+  /// Próbny turniej: można symulować wyniki, nie trafia do historii.
+  final bool isTest;
+  final DateTime? startedAt;
 
   String nameOf(int player) => player == 1 ? player1.name : player2.name;
 
@@ -299,6 +307,16 @@ class TournamentGame {
 
   String get scoreLabel =>
       score1 == null || score2 == null ? '' : '$score1:$score2';
+
+  /// Wygrana do zera (co najmniej 3:0) w grze na wygrane albo bramki.
+  bool get isShutout {
+    final a = score1;
+    final b = score2;
+    final type = game.scoreType;
+    if (a == null || b == null) return false;
+    if (type != ScoreType.wins && type != ScoreType.match) return false;
+    return (a == 0 && b >= 3) || (b == 0 && a >= 3);
+  }
 
   /// Gra liczona w tabeli wyników (null, gdy jeszcze nie rozegrana).
   PlayedGame? get played {

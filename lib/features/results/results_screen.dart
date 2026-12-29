@@ -3,11 +3,15 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme.dart';
+import '../../data/errors.dart';
 import '../../data/models.dart';
 import '../../data/tournament_repository.dart';
 import '../../domain/pot.dart';
 import '../../domain/standings.dart';
+import '../../services/save_file.dart';
+import '../../services/tournament_csv.dart';
 import '../../state/tournament_controller.dart';
+import '../../widgets/award_chip.dart';
 import '../../widgets/common.dart';
 import '../../widgets/score_board.dart';
 import 'score_chart.dart';
@@ -27,34 +31,71 @@ class ResultsScreen extends ConsumerWidget {
         onRetry: () => ref.invalidate(tournamentProvider),
         builder: (state) => state == null
             ? const Center(child: Text('Nie ma jeszcze turnieju.'))
-            : ListView(
-                padding: const EdgeInsets.all(16),
-                children: [
-                  if (state.tournament.finished) _Champion(state: state),
-                  ScoreBoard(state: state),
-                  if (state.playedCount > 1)
-                    SectionCard(
-                      title: 'PRZEBIEG TURNIEJU',
-                      child: ScoreChart(
-                        timeline: state.timeline,
-                        color1: state.tournament.color1,
-                        color2: state.tournament.color2,
-                      ),
-                    ),
-                  if (state.standings.categories.isNotEmpty)
-                    _Kings(state: state),
-                  _GamesTable(state: state),
-                ],
-              ),
+            : ResultsBody(state: state),
       ),
     );
   }
 }
 
-class _Champion extends StatelessWidget {
-  const _Champion({required this.state});
+/// Treść wyników: bieżącego turnieju albo z historii ([archived]).
+class ResultsBody extends StatelessWidget {
+  const ResultsBody({super.key, required this.state, this.archived = false});
 
   final TournamentState state;
+  final bool archived;
+
+  Future<void> _export(BuildContext context) async {
+    var saved = false;
+    final ok = await guard(context, () async {
+      try {
+        saved = await saveTournamentCsv(state);
+      } catch (_) {
+        throw const AppException(
+          'Nie udało się zapisać pliku. Zamknij go w Excelu i spróbuj jeszcze raz.',
+        );
+      }
+    });
+    if (ok && saved && context.mounted) showMessage(context, 'Zapisano.');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        if (state.tournament.finished)
+          _Champion(state: state, archived: archived),
+        ScoreBoard(state: state),
+        if (state.playedCount > 1)
+          SectionCard(
+            title: 'PRZEBIEG TURNIEJU',
+            child: ScoreChart(
+              timeline: state.timeline,
+              color1: state.tournament.color1,
+              color2: state.tournament.color2,
+            ),
+          ),
+        AwardsCard(tournament: state.tournament, awards: state.awards),
+        if (state.standings.categories.isNotEmpty) _Kings(state: state),
+        _GamesTable(state: state, archived: archived),
+        if (canSaveFiles)
+          Center(
+            child: TextButton.icon(
+              onPressed: () => _export(context),
+              icon: const Icon(Icons.table_view),
+              label: const Text('ZAPISZ DO EXCELA (CSV)'),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _Champion extends StatelessWidget {
+  const _Champion({required this.state, required this.archived});
+
+  final TournamentState state;
+  final bool archived;
 
   @override
   Widget build(BuildContext context) {
@@ -84,11 +125,13 @@ class _Champion extends StatelessWidget {
             'Wygrana: ${PotRules.format(state.pot)}',
             style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
           ),
-          const SizedBox(height: 12),
-          FilledButton(
-            onPressed: () => context.go('/mistrz'),
-            child: const Text('FINAŁ I DYPLOM'),
-          ),
+          if (!archived) ...[
+            const SizedBox(height: 12),
+            FilledButton(
+              onPressed: () => context.go('/mistrz'),
+              child: const Text('FINAŁ I DYPLOM'),
+            ),
+          ],
         ],
       ),
     );
@@ -139,9 +182,10 @@ class _Kings extends StatelessWidget {
 }
 
 class _GamesTable extends StatelessWidget {
-  const _GamesTable({required this.state});
+  const _GamesTable({required this.state, required this.archived});
 
   final TournamentState state;
+  final bool archived;
 
   @override
   Widget build(BuildContext context) {
@@ -150,7 +194,11 @@ class _GamesTable extends StatelessWidget {
       child: Column(
         children: [
           for (final TournamentGame g in state.games)
-            _GameRow(tournament: state.tournament, game: g),
+            _GameRow(
+              tournament: state.tournament,
+              game: g,
+              clickable: !archived,
+            ),
         ],
       ),
     );
@@ -158,16 +206,21 @@ class _GamesTable extends StatelessWidget {
 }
 
 class _GameRow extends StatelessWidget {
-  const _GameRow({required this.tournament, required this.game});
+  const _GameRow({
+    required this.tournament,
+    required this.game,
+    required this.clickable,
+  });
 
   final Tournament tournament;
   final TournamentGame game;
+  final bool clickable;
 
   @override
   Widget build(BuildContext context) {
     final winner = game.done ? game.winner : null;
     return InkWell(
-      onTap: () => context.go('/gra/${game.id}'),
+      onTap: clickable ? () => context.go('/gra/${game.id}') : null,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 8),
         child: Row(

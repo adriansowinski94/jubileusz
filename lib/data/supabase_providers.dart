@@ -38,3 +38,8 @@ final categoriesProvider = FutureProvider<List<GameCategory>>(
 final playersProvider = FutureProvider<List<Player>>(
   (ref) => ref.watch(catalogRepositoryProvider).fetchPlayers(),
 );
+
+/// Zakończone turnieje; wczytywane od nowa przy każdym wejściu w historię.
+final historyProvider = FutureProvider.autoDispose<List<TournamentState>>(
+  (ref) => ref.watch(tournamentRepositoryProvider).fetchHistory(),
+);

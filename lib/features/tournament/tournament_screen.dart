@@ -11,8 +11,11 @@ import '../../state/auth_providers.dart';
 import '../../state/tournament_controller.dart';
 import '../../widgets/common.dart';
 import '../../widgets/score_board.dart';
+import '../../widgets/show/break_view.dart';
 import 'halftime_card.dart';
+import 'pace_card.dart';
 import 'tie_break_card.dart';
+import 'trial_card.dart';
 
 /// Panel turnieju: wynik, następna gra i siatka wszystkich gier.
 class TournamentScreen extends ConsumerWidget {
@@ -72,7 +75,9 @@ class _TournamentBody extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       children: [
         if (!isHost) const ReadOnlyNotice(),
+        if (isHost && state.tournament.isTest) TrialCard(state: state),
         ScoreBoard(state: state),
+        PaceBar(state: state),
         if (state.tournament.finished) _ChampionCard(state: state),
         if (isHost && state.halftimePending) HalftimeCard(state: state),
         if (isHost && state.remaining == 1) _BoostCard(state: state),
@@ -263,7 +268,7 @@ class _BoostCardState extends ConsumerState<_BoostCard> {
   }
 }
 
-enum _MenuAction { undo, delete }
+enum _MenuAction { pause, undo, delete }
 
 class _TournamentMenu extends ConsumerWidget {
   const _TournamentMenu({required this.state});
@@ -315,10 +320,15 @@ class _TournamentMenu extends ConsumerWidget {
     return PopupMenuButton<_MenuAction>(
       tooltip: 'Menu turnieju',
       onSelected: (action) => switch (action) {
+        _MenuAction.pause => askForBreak(context, ref),
         _MenuAction.undo => _undo(context, ref),
         _MenuAction.delete => _delete(context, ref),
       },
       itemBuilder: (context) => [
+        const PopupMenuItem(
+          value: _MenuAction.pause,
+          child: Text('Przerwa z odliczaniem'),
+        ),
         PopupMenuItem(
           value: _MenuAction.undo,
           enabled: state.lastPlayed != null,

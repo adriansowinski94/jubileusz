@@ -9,6 +9,7 @@ import '../../data/errors.dart';
 import '../../data/supabase_providers.dart';
 import '../../domain/cards.dart';
 import '../../services/diploma_pdf.dart';
+import '../../services/save_file.dart';
 import '../../widgets/card_face.dart';
 import '../../widgets/common.dart';
 
@@ -94,7 +95,7 @@ class _PagesState extends State<_Pages> {
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 12),
-          if (canSaveDiploma)
+          if (canSaveFiles)
             FilledButton.icon(
               onPressed: _saving ? null : _save,
               icon: const Icon(Icons.picture_as_pdf),

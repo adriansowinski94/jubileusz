@@ -110,6 +110,7 @@ class _SetupFormState extends ConsumerState<_SetupForm> {
   List<int> _picked = [];
   final Map<int, int> _quotas = {};
   final Map<int, Favorite> _favorites = {};
+  bool _isTest = false;
   CardsMode _cardsMode = CardsMode.app;
   int _cardsPerPlayer = CardRules.defaultPerPlayer;
   double _entryFee = 5;
@@ -211,6 +212,7 @@ class _SetupFormState extends ConsumerState<_SetupForm> {
       rate: _rate,
       games: [for (final id in _picked) SetupGame(id, _favorite(id))],
       quotas: Map.of(_quotas),
+      isTest: _isTest,
       cardsMode: _cardsMode,
       cardsPerPlayer: _cardsPerPlayer,
     );
@@ -457,6 +459,18 @@ class _SetupFormState extends ConsumerState<_SetupForm> {
               ),
             ),
           ],
+        ),
+      ),
+      SectionCard(
+        child: SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Próbny turniej'),
+          subtitle: const Text(
+            'Do sprawdzenia apki: można symulować wyniki, '
+            'nie trafia do historii.',
+          ),
+          value: _isTest,
+          onChanged: (v) => setState(() => _isTest = v),
         ),
       ),
       SectionCard(

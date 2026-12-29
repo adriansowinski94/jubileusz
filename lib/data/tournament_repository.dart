@@ -2,12 +2,15 @@ import 'dart:math';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../domain/awards.dart';
 import '../domain/cards.dart';
 import '../domain/draws.dart';
 import '../domain/favorite.dart';
+import '../domain/pace.dart';
 import '../domain/pot.dart';
 import '../domain/result_rules.dart';
 import '../domain/scoring.dart';
+import '../domain/simulation.dart';
 import '../domain/standings.dart';
 import '../domain/streak.dart';
 import '../domain/timeline.dart';
@@ -39,6 +42,7 @@ class NewTournament {
     required this.quotas,
     this.cardsMode = CardsMode.off,
     this.cardsPerPlayer = CardRules.defaultPerPlayer,
+    this.isTest = false,
   });
 
   final String name;
@@ -54,6 +58,7 @@ class NewTournament {
   final Map<int, int> quotas;
   final CardsMode cardsMode;
   final int cardsPerPlayer;
+  final bool isTest;
 }
 
 /// Turniej razem z grami i wyliczoną tabelą.
@@ -113,6 +118,39 @@ class TournamentState {
   Timeline get timeline =>
       Timeline.from([for (final g in playedInOrder) ?g.played]);
 
+  List<EarnedAward> get awards => AwardRules.earned(
+    played: [
+      for (final g in playedInOrder)
+        AwardGame(
+          winner: g.winner ?? 1,
+          points: g.pointsP1 + g.pointsP2,
+          category: g.game.category?.name ?? 'Inne',
+          favorite: g.favorite,
+          jokerP1: g.jokerP1,
+          jokerP2: g.jokerP2,
+          shutout: g.isShutout,
+          cardsBy: [
+            for (final p in g.plays)
+              if (!p.isReaction) p.player,
+          ],
+          stoppedBy: [
+            for (final p in g.plays)
+              if (p.isReaction) p.player,
+          ],
+        ),
+    ],
+    categories: {for (final g in games) g.game.category?.name ?? 'Inne'},
+    halftimeAfter: Standings.halftimeAfter(games.length),
+    finished: tournament.finished,
+  );
+
+  Pace pace(DateTime now) => Pace.from(
+    startedAt: tournament.startedAt,
+    playedAt: [for (final g in playedInOrder) ?g.playedAt],
+    remaining: remaining,
+    now: now,
+  );
+
   /// Ruletka czeka od półmetka, dopóki jest w co grać.
   bool get halftimePending =>
       !tournament.halftimeDrawn &&
@@ -155,7 +193,21 @@ class TournamentRepository {
         .order('created_at', ascending: false)
         .limit(1)
         .maybeSingle();
-    if (row == null) return null;
+    return row == null ? null : _load(row);
+  }
+
+  /// Zakończone turnieje od najnowszego, bez próbnych.
+  Future<List<TournamentState>> fetchHistory() async {
+    final rows = await _client
+        .from('tournaments')
+        .select(_tournamentColumns)
+        .eq('status', 'finished')
+        .eq('is_test', false)
+        .order('finished_at', ascending: false);
+    return Future.wait(rows.map(_load));
+  }
+
+  Future<TournamentState> _load(Json row) async {
     final tournament = Tournament.fromJson(row);
     final games = await _client
         .from('tournament_games')
@@ -204,6 +256,7 @@ class TournamentRepository {
           'per_game_rate': t.rate,
           'base_jokers': ScoringRules.baseJokers,
           'cards_mode': t.cardsMode.name,
+          'is_test': t.isTest,
           'status': 'active',
           'started_at': _now(),
         })
@@ -306,6 +359,34 @@ class TournamentRepository {
       'winner': winner,
       'points': [points.p1, points.p2],
     });
+  }
+
+  /// Próbny turniej: losuje wyniki następnych [count] gier.
+  Future<void> simulate(int count, Random random) async {
+    for (var i = 0; i < count; i++) {
+      final state = await fetchCurrent();
+      final game = state?.next;
+      if (state == null || game == null) return;
+      if (!state.tournament.isTest) {
+        throw const AppException('Symulacja działa tylko w próbnym turnieju.');
+      }
+      if (count > 1 && state.halftimePending) {
+        await saveHalftime(state.tournament, HalftimePrize.draw(random));
+      }
+      final (result, subScores) = Simulation.play(
+        type: game.game.scoreType,
+        target: game.game.scoreTarget,
+        components: game.game.components,
+        favorite: game.favorite,
+        random: random,
+      );
+      await saveResult(
+        tournament: state.tournament,
+        game: game,
+        result: result,
+        subScores: subScores,
+      );
+    }
   }
 
   /// Cofa wynik gry i oddaje zgłoszone w niej Jokery.

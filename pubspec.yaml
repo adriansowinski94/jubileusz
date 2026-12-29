@@ -4,7 +4,7 @@ publish_to: 'none'
 
 # Wersja = tag wydania (vX.Y.Z). Numer po „+” podbijamy przy każdym wydaniu.
 # W CI build-number nadpisuje numer przebiegu GitHub Actions.
-version: 0.4.0+4
+version: 0.5.0+5
 
 environment:
   sdk: ^3.11.5
