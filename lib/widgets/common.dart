@@ -4,8 +4,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/theme.dart';
 import '../data/errors.dart';
+import '../state/auth_providers.dart';
 import '../state/media_provider.dart';
+import '../state/pilot_host.dart';
 import '../state/settings_provider.dart';
+import 'phones_dialog.dart';
 import 'rules_dialog.dart';
 import 'show/soundboard.dart';
 
@@ -34,6 +37,8 @@ class AppPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final hasMedia = ref.watch(mediaLibraryProvider).value != null;
     final tv = ref.watch(tvModeProvider);
+    final takesPhones =
+        ref.watch(isHostProvider) && ref.watch(pilotWantedProvider);
     final photo = background;
     final page = Scaffold(
       backgroundColor: photo == null ? null : Colors.transparent,
@@ -46,6 +51,12 @@ class AppPage extends ConsumerWidget {
         ),
         actions: [
           ...actions,
+          if (takesPhones)
+            IconButton(
+              icon: const Icon(Icons.smartphone),
+              tooltip: 'Telefony',
+              onPressed: () => showPhonesDialog(context, ref),
+            ),
           if (hasMedia)
             IconButton(
               icon: const Icon(Icons.campaign),

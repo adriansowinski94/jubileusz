@@ -1,3 +1,4 @@
+import 'cards.dart';
 import 'favorite.dart';
 import 'scoring.dart';
 
@@ -33,6 +34,13 @@ List<RulesSection> buildRules() => [
         '+${ScoringRules.lostJokerPoints} pkt.',
     'Na półmetku ruletka losuje dodatkowego Jokera: '
         'dla jednego z Was albo dla obu.',
+  ]),
+  RulesSection('Karty specjalne', [
+    'Zagrywasz je z telefonu przed grą, najwyżej jedną na grę.',
+    'Rywal nie widzi, co masz na ręku. Po zagraniu ma '
+        '${CardRules.reactionWindow.inSeconds} sekund na Tarczę albo Lustro.',
+    'Tarcza i Lustro nie liczą się do limitu jednej karty.',
+    'Zagrana karta przepada. Karty nie zmieniają punktów.',
   ]),
   RulesSection('Pula pieniędzy', [
     'Wpisowe obu graczy, a po każdej grze pula rośnie o stawkę × kurs '

@@ -34,6 +34,12 @@ class TournamentController extends AsyncNotifier<TournamentState?> {
           table: 'tournament_games',
           callback: onChange,
         )
+        .onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'card_plays',
+          callback: onChange,
+        )
         .subscribe();
     ref.onDispose(() {
       _debounce?.cancel();

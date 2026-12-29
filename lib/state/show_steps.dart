@@ -1,6 +1,7 @@
 import '../data/models.dart';
 import '../data/tournament_repository.dart';
 import '../domain/ai_clip_plan.dart';
+import '../domain/cards.dart';
 import '../domain/streak.dart';
 
 /// Jeden element widowiska pokazywany na całym ekranie.
@@ -37,6 +38,14 @@ class VideoStep extends ShowStep {
   const VideoStep(this.path);
 
   final String path;
+}
+
+/// Zagrana karta specjalna z odliczaniem na odpowiedź.
+class CardStep extends ShowStep {
+  const CardStep({required this.gameId, required this.playId});
+
+  final String gameId;
+  final String playId;
 }
 
 /// Przejście do ekranu mistrza.
@@ -100,6 +109,23 @@ List<ShowStep> showStepsAfter(
     steps.add(const ChampionStep());
   }
   return steps;
+}
+
+/// Świeżo zagrane karty, na które rywal może jeszcze odpowiedzieć.
+List<CardStep> cardStepsAfter(TournamentState? before, TournamentState? after) {
+  if (before == null ||
+      after == null ||
+      before.tournament.id != after.tournament.id) {
+    return const [];
+  }
+  Iterable<CardPlay> plays(TournamentState state) =>
+      state.games.expand((g) => g.plays);
+  final known = {for (final p in plays(before)) p.id};
+  return [
+    for (final p in plays(after))
+      if (p.isPending && !known.contains(p.id))
+        CardStep(gameId: p.gameId, playId: p.id),
+  ];
 }
 
 /// Czy ktoś właśnie zgłosił Jokera w nierozegranej grze.

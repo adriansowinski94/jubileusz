@@ -6,10 +6,12 @@ import '../../app/theme.dart';
 import '../../core/config.dart';
 import '../../data/supabase_providers.dart';
 import '../../data/tournament_repository.dart';
+import '../../services/media_files.dart';
 import '../../state/auth_providers.dart';
 import '../../state/tournament_controller.dart';
 import '../../widgets/common.dart';
 import '../../widgets/media_folder.dart';
+import '../../widgets/phones_dialog.dart';
 import '../../widgets/rules_dialog.dart';
 import '../../widgets/score_board.dart';
 
@@ -65,14 +67,14 @@ class HomeScreen extends ConsumerWidget {
   }
 }
 
-class _HomeBody extends StatelessWidget {
+class _HomeBody extends ConsumerWidget {
   const _HomeBody({required this.state, required this.isHost});
 
   final TournamentState? state;
   final bool isHost;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final current = state;
     final active = current != null && !current.tournament.finished;
     return Column(
@@ -112,6 +114,18 @@ class _HomeBody extends StatelessWidget {
                 primary: true,
                 onPressed: () => context.go('/nowy'),
               ),
+            if (!mediaSupported)
+              _HomeButton(
+                icon: Icons.settings_remote,
+                label: 'PILOT',
+                onPressed: () => context.go('/pilot'),
+              ),
+            if (isHost)
+              _HomeButton(
+                icon: Icons.smartphone,
+                label: 'TELEFONY',
+                onPressed: () => showPhonesDialog(context, ref),
+              ),
             _HomeButton(
               icon: Icons.menu_book,
               label: 'ZASADY PUNKTACJI',
@@ -121,6 +135,11 @@ class _HomeBody extends StatelessWidget {
               icon: Icons.sports_esports,
               label: 'PULA GIER',
               onPressed: () => context.go('/pula'),
+            ),
+            _HomeButton(
+              icon: Icons.style,
+              label: 'KARTY',
+              onPressed: () => context.go('/karty'),
             ),
             _HomeButton(
               icon: Icons.settings,

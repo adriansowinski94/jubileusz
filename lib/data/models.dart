@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/player_palette.dart';
+import '../domain/cards.dart';
 import '../domain/draws.dart';
 import '../domain/favorite.dart';
 import '../domain/media_names.dart';
@@ -169,6 +170,7 @@ class Tournament {
     this.halftimeResult,
     this.finished = false,
     this.winnerId,
+    this.cardsMode = CardsMode.off,
   });
 
   factory Tournament.fromJson(Json json) => Tournament(
@@ -188,6 +190,7 @@ class Tournament {
     halftimeResult: json['halftime_bonus_result'] as String?,
     finished: json['status'] == 'finished',
     winnerId: json['winner_id'] as String?,
+    cardsMode: CardsMode.fromName(json['cards_mode'] as String?),
   );
 
   final String id;
@@ -206,6 +209,7 @@ class Tournament {
   final String? halftimeResult;
   final bool finished;
   final String? winnerId;
+  final CardsMode cardsMode;
 
   String nameOf(int player) => player == 1 ? player1.name : player2.name;
 
@@ -237,9 +241,14 @@ class TournamentGame {
     this.potContribution = 0,
     this.draw = const DrawResult(),
     this.playedAt,
+    this.plays = const [],
   });
 
-  factory TournamentGame.fromJson(Json json) => TournamentGame(
+  factory TournamentGame.fromJson(
+    Json json, {
+    List<CardPlay> plays = const [],
+  }) => TournamentGame(
+    plays: plays,
     id: json['id'] as String,
     game: Game.fromJson(json['game'] as Json),
     orderNo: _int(json['order_no']) ?? 0,
@@ -282,6 +291,9 @@ class TournamentGame {
   final double potContribution;
   final DrawResult draw;
   final DateTime? playedAt;
+
+  /// Karty specjalne zagrane w tej grze.
+  final List<CardPlay> plays;
 
   bool jokerOf(int player) => player == 1 ? jokerP1 : jokerP2;
 

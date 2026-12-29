@@ -10,6 +10,7 @@ import '../../core/player_palette.dart';
 import '../../data/models.dart';
 import '../../data/supabase_providers.dart';
 import '../../data/tournament_repository.dart';
+import '../../domain/cards.dart';
 import '../../domain/favorite.dart';
 import '../../domain/game_picker.dart';
 import '../../domain/pot.dart';
@@ -109,6 +110,8 @@ class _SetupFormState extends ConsumerState<_SetupForm> {
   List<int> _picked = [];
   final Map<int, int> _quotas = {};
   final Map<int, Favorite> _favorites = {};
+  CardsMode _cardsMode = CardsMode.app;
+  int _cardsPerPlayer = CardRules.defaultPerPlayer;
   double _entryFee = 5;
   double _rate = 0.2;
 
@@ -208,6 +211,8 @@ class _SetupFormState extends ConsumerState<_SetupForm> {
       rate: _rate,
       games: [for (final id in _picked) SetupGame(id, _favorite(id))],
       quotas: Map.of(_quotas),
+      cardsMode: _cardsMode,
+      cardsPerPlayer: _cardsPerPlayer,
     );
     final ok = await guard(
       context,
@@ -451,6 +456,47 @@ class _SetupFormState extends ConsumerState<_SetupForm> {
                 fontWeight: FontWeight.w800,
               ),
             ),
+          ],
+        ),
+      ),
+      SectionCard(
+        title: 'KARTY SPECJALNE',
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final mode in CardsMode.values)
+                  ChoiceChip(
+                    label: Text(mode.label),
+                    selected: _cardsMode == mode,
+                    onSelected: (_) => setState(() => _cardsMode = mode),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(switch (_cardsMode) {
+              CardsMode.off => 'Gracie bez kart.',
+              CardsMode.app =>
+                'Każdy zobaczy swoje karty tylko na swoim telefonie.',
+              CardsMode.paper =>
+                'Losujecie wydrukowane kartki (Karty → Kartki do druku). '
+                    'W apce wybieracie kartę dopiero przy zagraniu.',
+            }, style: const TextStyle(color: AppColors.textMuted)),
+            if (_cardsMode == CardsMode.app)
+              Row(
+                children: [
+                  const Expanded(child: Text('Kart na gracza')),
+                  NumberStepper(
+                    value: _cardsPerPlayer,
+                    min: 1,
+                    max: CardRules.maxPerPlayer,
+                    onChanged: (v) => setState(() => _cardsPerPlayer = v),
+                  ),
+                ],
+              ),
           ],
         ),
       ),

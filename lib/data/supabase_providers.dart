@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../domain/cards.dart';
+import 'card_repository.dart';
 import 'catalog_repository.dart';
 import 'models.dart';
 import 'tournament_repository.dart';
@@ -15,6 +17,14 @@ final catalogRepositoryProvider = Provider<CatalogRepository>(
 
 final tournamentRepositoryProvider = Provider<TournamentRepository>(
   (ref) => TournamentRepository(ref.watch(supabaseProvider)),
+);
+
+final cardRepositoryProvider = Provider<CardRepository>(
+  (ref) => CardRepository(ref.watch(supabaseProvider)),
+);
+
+final cardsProvider = FutureProvider<List<SpecialCard>>(
+  (ref) => ref.watch(cardRepositoryProvider).fetchCards(),
 );
 
 final gamesProvider = FutureProvider<List<Game>>(

@@ -1,4 +1,4 @@
-# MAPA – pliki, klasy, kluczowe funkcje (v0.3.0)
+# MAPA – pliki, klasy, kluczowe funkcje (v0.4.0)
 
 Zawsze najpierw tutaj. Aktualizowana w każdej paczce z kodem.
 
@@ -14,12 +14,15 @@ Zawsze najpierw tutaj. Aktualizowana w każdej paczce z kodem.
 - `ai_clip_plan.dart` – `AiClipPlan.build` (po których grach film AI).
 - `timeline.dart` – `Timeline` (punkty po kolejnych grach, wykres).
 - `media_names.dart` – `GameMedia` (nazwy plików gry), `Sfx`, `soundboardSounds`, `aiClipNames`.
+- `cards.dart` – `SpecialCard`, `HandCard`, `CardPlay`, `CardsMode`, `CardEffect`, `CardRules` (`problem`, `changeDraw`, `potMultiplier`, czas na odpowiedź), `CardDeck` (rozdanie, dobieranie).
+- `pilot_protocol.dart` – `PilotCommand` (telefon → ekran), `PilotReply` (ekran → telefon), `PilotCode` (kod, link).
 - `rules_text.dart` – `buildRules`, `buildRulesExamples` (tekst zasad liczony ze stałych).
 
 ## lib/data/
 - `models.dart` – `GameCategory`, `Player`, `Game` (`toRow`), `Tournament`, `TournamentGame`.
 - `catalog_repository.dart` – pula gier, kategorie, gracze.
 - `tournament_repository.dart` – `TournamentState` (Jokery, pula, półmetek, `lastPlayed`), `NewTournament`, `TournamentRepository` (`fetchCurrent`, `create`, `saveResult`, `undo`, `setJoker`, `saveDraw`, `saveHalftime`, `addTieBreak`, `setChampion`, `syncStatus`, `log`).
+- `card_repository.dart` – `CardRepository`: talia, tajne ręce, `play`, `react`, `activate`, `remove`, wykonanie efektów.
 - `errors.dart` – `AppException`, `friendlyError` (komunikaty po polsku).
 - `TournamentState.playedInOrder`, `streak`, `timeline` – kolejność grania, seria, dane wykresu.
 - `supabase_providers.dart` – klient, repozytoria, `gamesProvider`, `categoriesProvider`, `playersProvider`.
@@ -34,6 +37,9 @@ Zawsze najpierw tutaj. Aktualizowana w każdej paczce z kodem.
 - `settings_provider.dart` – `settingsProvider`, `tvModeProvider`.
 - `media_provider.dart` – `MediaLibrary`, `mediaLibraryProvider` (folder zapisany albo znaleziony sam).
 - `sound_player.dart` – `SoundPlayer` (podkład w pętli + jeden efekt), `soundPlayerProvider`.
+- `card_table.dart` – `CardTable`: zagrywanie i odliczanie na odpowiedź (urządzenia z rolą host).
+- `pilot_host.dart` – `PilotHost`: ekran główny, miejsca telefonów, wykonywanie zleceń, wysyłka kart tylko właścicielowi.
+- `pilot_client.dart` – `PilotClient`: telefon, łączenie, ping, zlecenia.
 - `show_steps.dart` – `ShowStep`, `showStepsAfter` (co pokazać po zmianie turnieju), `jokerJustPlayed`.
 - `show_controller.dart` – kolejka widowiska `showProvider`.
 - `tournament_controller.dart` – `tournamentProvider` (bieżący turniej, Realtime, `run` = zapis + odświeżenie).
@@ -51,22 +57,26 @@ Zawsze najpierw tutaj. Aktualizowana w każdej paczce z kodem.
 - `champion/champion_screen.dart`, `diploma.dart` – finał, konfetti, dyplom.
 - `settings/settings_screen.dart` – folder mediów, głośność, filmy, tryb TV.
 - `results/score_chart.dart` – wykres przebiegu.
-- `pilot/pilot_screen.dart` – zaślepka (v0.4).
+- `pilot/pilot_screen.dart` – pilot (kod, wybór gracza, Joker); `pilot_cards.dart` – karty i odpowiedź; `pilot_sounds.dart` – dźwięki.
+- `cards/cards_screen.dart` – talia i edycja; `cards_print_screen.dart` – kartki PDF.
+- `game/card_section.dart` – karty w grze, zagranie bez telefonu.
 
 ## lib/app, lib/core, lib/widgets
-- `app/` – `app.dart`, `router.dart` (`/`, `/logowanie`, `/nowy`, `/turniej`, `/gra/:id`, `/wyniki`, `/mistrz`, `/pula`, `/ustawienia`, `/pilot`), `theme.dart` (`AppColors`, `buildTheme`), `config_error_app.dart`.
+- `app/` – `app.dart`, `router.dart` (`/`, `/logowanie`, `/nowy`, `/turniej`, `/gra/:id`, `/wyniki`, `/mistrz`, `/pula`, `/ustawienia`, `/karty`, `/karty/druk`, `/pilot?kod=`), `theme.dart` (`AppColors`, `buildTheme`), `config_error_app.dart`.
 - `core/` – `config.dart` (`AppConfig`, `version` = pubspec), `player_palette.dart` (kolory, `onColorFor`, `colorFromHex`), `category_icons.dart`.
-- `widgets/show/` – `show_overlay.dart` (nad całą apką: wydarzenia, F11, Esc), `result_view.dart`, `video_view.dart`, `confetti.dart`, `soundboard.dart`.
-- `widgets/media_folder.dart` – wybór folderu mediów.
+- `widgets/show/` – `show_overlay.dart` (nad całą apką: wydarzenia, F11, Esc, klawisze soundboardu), `card_view.dart` (zagrana karta), `result_view.dart`, `video_view.dart`, `confetti.dart`, `soundboard.dart`.
+- `widgets/media_folder.dart` – wybór folderu mediów; `phones_dialog.dart` – QR i telefony; `qr_code.dart`; `card_face.dart` – wygląd karty; `card_picker.dart` – wybór i potwierdzenie.
 - `widgets/` – `common.dart` (`AppPage`, `SectionCard`, `JokerDots`, `AsyncView`, `ReadOnlyNotice`, `guard`, `confirm`, `showMessage`), `rules_dialog.dart`, `score_board.dart`, `favorite_picker.dart`, `number_stepper.dart`.
 
 ## test/
 - `show_rules_test.dart`, `show_steps_test.dart` – serie, filmy AI, media, kolejka widowiska.
+- `cards_test.dart`, `pilot_protocol_test.dart` – karty, wiadomości pilota.
 - `scoring_test.dart`, `result_rules_test.dart`, `draws_test.dart` (losowania, wybór gier, tabela), `tournament_state_test.dart` (odczyt z bazy, Jokery, pula, wersja = pubspec), `player_palette_test.dart`, `widget_test.dart`.
 
 ## supabase/ (uruchamiane ręcznie w SQL Editor)
 - `000_schemat.sql`, `001_pula_gier_2026.sql` – odtworzenie bazy od zera; `002` – zawarty w 003.
 - `003_v0.2_turniej.sql` – faworyci, rola `host` i RLS (odczyt wszyscy, zapis host), przycinanie logów.
+- `004_v0.4_pilot_karty.sql` – `cards`, `card_hands` (czyta tylko host), `card_plays`, `tournaments.cards_mode`, 7 nowych gier.
 
 ## Pozostałe
 - `.github/workflows/` – `ci.yml` (format, analyze, test), `release.yml` (tag → instalator Windows, APK → Release → web), `web.yml` (Cloudflare Pages).

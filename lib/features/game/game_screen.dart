@@ -18,6 +18,7 @@ import '../../state/show_steps.dart';
 import '../../state/sound_player.dart';
 import '../../state/tournament_controller.dart';
 import '../../widgets/common.dart';
+import 'card_section.dart';
 import 'draw_panel.dart';
 import 'result_editor.dart';
 
@@ -141,6 +142,11 @@ class _GameBodyState extends State<_GameBody> {
               game: tg,
               enabled: widget.isHost && !tg.done,
             ),
+          CardSection(
+            tournament: t,
+            game: tg,
+            canPlay: widget.isHost && !tg.done,
+          ),
           if (tg.done && !_correcting)
             _ResultCard(
               tournament: t,

@@ -8,8 +8,16 @@ bool get canSaveDiploma =>
     kIsWeb || defaultTargetPlatform != TargetPlatform.android;
 
 /// Zapisuje dyplom (gotowy obraz PNG) jako PDF A4 w poziomie.
+Future<bool> saveDiplomaPdf(Uint8List png, String fileName) =>
+    savePagesPdf([png], fileName, landscape: true);
+
+/// Zapisuje obrazy PNG jako kolejne strony A4.
 /// Zwraca false, gdy użytkownik zamknął okno zapisu.
-Future<bool> saveDiplomaPdf(Uint8List png, String fileName) async {
+Future<bool> savePagesPdf(
+  List<Uint8List> pages,
+  String fileName, {
+  bool landscape = false,
+}) async {
   final location = await getSaveLocation(
     suggestedName: fileName,
     acceptedTypeGroups: const [
@@ -18,14 +26,16 @@ Future<bool> saveDiplomaPdf(Uint8List png, String fileName) async {
   );
   if (location == null) return false;
 
-  final document = pw.Document()
-    ..addPage(
+  final document = pw.Document();
+  for (final png in pages) {
+    document.addPage(
       pw.Page(
-        pageFormat: PdfPageFormat.a4.landscape,
+        pageFormat: landscape ? PdfPageFormat.a4.landscape : PdfPageFormat.a4,
         margin: pw.EdgeInsets.zero,
         build: (context) => pw.Center(child: pw.Image(pw.MemoryImage(png))),
       ),
     );
+  }
   final path = location.path;
   // Okno zapisu Windows nie zawsze dopisuje rozszerzenie.
   final target = path.isEmpty || path.toLowerCase().endsWith('.pdf')

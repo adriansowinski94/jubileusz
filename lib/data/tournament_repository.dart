@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../domain/cards.dart';
 import '../domain/draws.dart';
 import '../domain/favorite.dart';
 import '../domain/pot.dart';
@@ -10,6 +11,7 @@ import '../domain/scoring.dart';
 import '../domain/standings.dart';
 import '../domain/streak.dart';
 import '../domain/timeline.dart';
+import 'card_repository.dart';
 import 'errors.dart';
 import 'models.dart';
 
@@ -35,6 +37,8 @@ class NewTournament {
     required this.rate,
     required this.games,
     required this.quotas,
+    this.cardsMode = CardsMode.off,
+    this.cardsPerPlayer = CardRules.defaultPerPlayer,
   });
 
   final String name;
@@ -48,6 +52,8 @@ class NewTournament {
   final double rate;
   final List<SetupGame> games;
   final Map<int, int> quotas;
+  final CardsMode cardsMode;
+  final int cardsPerPlayer;
 }
 
 /// Turniej razem z grami i wyliczoną tabelą.
@@ -156,12 +162,30 @@ class TournamentRepository {
         .select('*, game:games(*, category:categories(*))')
         .eq('tournament_id', tournament.id)
         .order('order_no', ascending: true);
+    final rows = await _client
+        .from('card_plays')
+        .select('*, card:cards(*)')
+        .eq('tournament_id', tournament.id)
+        .order('created_at', ascending: true);
+    final plays = [for (final row in rows) CardPlay.fromJson(row)];
     return TournamentState(tournament, [
-      for (final g in games) TournamentGame.fromJson(g),
+      for (final g in games)
+        TournamentGame.fromJson(
+          g,
+          plays: [
+            for (final p in plays)
+              if (p.gameId == g['id']) p,
+          ],
+        ),
     ]);
   }
 
   Future<void> create(NewTournament t) async {
+    final cards = CardRepository(_client);
+    // Losujemy przed zapisem: za mała talia nie zostawi pustego turnieju.
+    final hands = t.cardsMode == CardsMode.app
+        ? CardDeck.deal(await cards.fetchCards(), t.cardsPerPlayer, Random())
+        : null;
     final row = await _client
         .from('tournaments')
         .insert({
@@ -179,6 +203,7 @@ class TournamentRepository {
           'entry_fee': t.entryFee,
           'per_game_rate': t.rate,
           'base_jokers': ScoringRules.baseJokers,
+          'cards_mode': t.cardsMode.name,
           'status': 'active',
           'started_at': _now(),
         })
@@ -190,6 +215,10 @@ class TournamentRepository {
         for (final (index, g) in t.games.indexed)
           _gameRow(id, g.gameId, index + 1, g.favorite),
       ]);
+      if (hands != null) {
+        await cards.addToHand(id, 1, hands.$1);
+        await cards.addToHand(id, 2, hands.$2);
+      }
     } catch (_) {
       // Bez gier turniej jest bezużyteczny – nie zostawiamy połówki.
       await _client.from('tournaments').delete().eq('id', id);
@@ -267,6 +296,7 @@ class TournamentRepository {
         rate: tournament.rate,
         favorite: game.favorite,
         winner: winner,
+        multiplier: CardRules.potMultiplier(game.plays),
       ),
       'played_at': game.playedAt?.toUtc().toIso8601String() ?? _now(),
     });

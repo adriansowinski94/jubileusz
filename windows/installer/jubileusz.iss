@@ -16,7 +16,8 @@ AppPublisher=Adrian Sowinski
 AppPublisherURL=https://github.com/adriansowinski94/jubileusz
 ; Tylko dla biezacego uzytkownika - bez hasla administratora.
 PrivilegesRequired=lowest
-DefaultDirName={localappdata}\Programs\JubileuszApp
+; Folder zalozy tez zwykly uzytkownik; obok apki moze lezec folder media.
+DefaultDirName={sd}\Jubileusz
 DisableDirPage=auto
 DisableProgramGroupPage=yes
 ArchitecturesAllowed=x64compatible

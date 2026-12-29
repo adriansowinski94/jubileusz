@@ -32,6 +32,7 @@ class Sfx {
   static const result = ['jingiel.mp3'];
   static const streak = ['fire.mp3', 'kutafon.mp3'];
   static const halftime = ['przerwa.mp3'];
+  static const card = ['karta.mp3', 'kop.mp3'];
   static const champion = ['fanfary.mp3'];
 }
 
@@ -44,7 +45,7 @@ const List<(String, String)> soundboardSounds = [
   ('Kurde', 'kurde.mp3'),
   ('Kurde 2', 'kurde2.mp3'),
   ('Boczek', 'boczek.mp3'),
-  ('Cyk', 'cyk.mp3'),
+  ('Jingiel', 'jingiel.mp3'),
   ('Piosenka', 'piosenka.mp3'),
   ('Dupa', 'dupa.mp3'),
   ('Koniec', 'koniec.mp3'),

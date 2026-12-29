@@ -1,5 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../domain/game_picker.dart';
+
 /// Błąd z gotowym komunikatem dla użytkownika.
 class AppException implements Exception {
   const AppException(this.message);
@@ -14,6 +16,7 @@ class AppException implements Exception {
 String friendlyError(Object error) {
   if (error is AppException) return error.message;
   if (error is StateError) return error.message;
+  if (error is PickException) return error.message;
   if (error is AuthException) {
     return error.code == 'invalid_credentials'
         ? 'Zły e-mail albo hasło.'

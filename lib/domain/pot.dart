@@ -14,7 +14,8 @@ class PotRules {
     required double rate,
     required Favorite favorite,
     required int winner,
-  }) => round2(rate * favorite.oddsFor(winner));
+    double multiplier = 1,
+  }) => round2(rate * favorite.oddsFor(winner) * multiplier);
 
   static double total({
     required double entryFee,

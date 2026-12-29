@@ -4,7 +4,7 @@ publish_to: 'none'
 
 # Wersja = tag wydania (vX.Y.Z). Numer po „+” podbijamy przy każdym wydaniu.
 # W CI build-number nadpisuje numer przebiegu GitHub Actions.
-version: 0.3.0+3
+version: 0.4.0+4
 
 environment:
   sdk: ^3.11.5
@@ -24,6 +24,8 @@ dependencies:
   shared_preferences: ^2.5.3
   file_selector: ^1.0.4
   pdf: ^3.11.3
+  # Kod QR (v0.4) – ta paczka i tak przychodzi razem z pdf
+  barcode: ^2.2.9
 
 dev_dependencies:
   flutter_test:

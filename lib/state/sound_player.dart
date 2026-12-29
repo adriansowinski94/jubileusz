@@ -19,6 +19,7 @@ class SoundPlayer {
   int _beatTicket = 0;
   int _effectTicket = 0;
   bool _ducked = false;
+  bool _muted = false;
 
   MediaLibrary? get _library => _ref.read(mediaLibraryProvider).value;
 
@@ -56,16 +57,26 @@ class SoundPlayer {
     if (ticket != _beatTicket) return _close(player);
     _beat = player;
     await _quietly(() => player.setLooping(true));
-    if (!_ducked) await _quietly(player.play);
+    if (!_ducked && !_muted) await _quietly(player.play);
   }
 
   /// Wstrzymuje podkład na czas filmu.
   void duck(bool value) {
     if (_ducked == value) return;
     _ducked = value;
+    _updateBeat();
+  }
+
+  /// Włącza i wyłącza podkład (klawisz M).
+  void toggleMute() {
+    _muted = !_muted;
+    _updateBeat();
+  }
+
+  void _updateBeat() {
     final player = _beat;
     if (player == null) return;
-    unawaited(_quietly(value ? player.pause : player.play));
+    unawaited(_quietly(_ducked || _muted ? player.pause : player.play));
   }
 
   void setMusicVolume(double value) {

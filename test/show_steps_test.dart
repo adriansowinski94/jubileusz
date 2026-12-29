@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jubileusz/data/models.dart';
 import 'package:jubileusz/data/tournament_repository.dart';
+import 'package:jubileusz/domain/cards.dart';
 import 'package:jubileusz/state/show_steps.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -105,5 +106,37 @@ void main() {
     expect(jokerJustPlayed(before, after), isTrue);
     expect(jokerJustPlayed(after, before), isFalse);
     expect(jokerJustPlayed(after, after), isFalse);
+  });
+
+  test('Zagrana karta pokazuje się raz i tylko, gdy czeka', () {
+    TournamentState withPlay(PlayStatus? status) {
+      final state = _state([1]);
+      final next = state.games[1];
+      return TournamentState(state.tournament, [
+        state.games.first,
+        TournamentGame(
+          id: next.id,
+          game: next.game,
+          orderNo: next.orderNo,
+          plays: [
+            if (status != null)
+              CardPlay(
+                id: 'k1',
+                gameId: next.id,
+                player: 1,
+                card: const SpecialCard(id: 1, name: 'X', description: ''),
+                status: status,
+              ),
+          ],
+        ),
+      ]);
+    }
+
+    final empty = withPlay(null);
+    final pending = withPlay(PlayStatus.pending);
+    expect(cardStepsAfter(empty, pending).single.playId, 'k1');
+    expect(cardStepsAfter(pending, pending), isEmpty);
+    expect(cardStepsAfter(empty, withPlay(PlayStatus.active)), isEmpty);
+    expect(cardStepsAfter(null, pending), isEmpty);
   });
 }

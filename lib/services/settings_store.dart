@@ -24,6 +24,18 @@ class SettingsStore {
     }
   }
 
+  /// Drobne wartości poza [AppSettings], np. kod pilota.
+  String? text(String key) => _prefs?.getString(key);
+
+  /// Zapisuje [value]; null usuwa wpis.
+  Future<void> setText(String key, String? value) async {
+    if (value == null) {
+      await _prefs?.remove(key);
+    } else {
+      await _prefs?.setString(key, value);
+    }
+  }
+
   AppSettings read() {
     const defaults = AppSettings();
     final prefs = _prefs;
